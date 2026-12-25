@@ -6,7 +6,7 @@ A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/)
 
 **Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
 
-> **Estado:** ambiente preparado. Los módulos de `src/` están vacíos y `requirements.txt` aún no tiene dependencias.
+> **Estado:** ambiente preparado. Los módulos de `src/` están vacíos y `requirements.txt` solo tiene las herramientas de pruebas.
 
 ## Reparto del trabajo
 
@@ -96,14 +96,16 @@ Del [Proyecto-1B-RI](https://github.com/Andro2k/Proyecto-1B-RI), adaptando y vol
 
 ## Instalación y pruebas
 
-Requiere Python 3.12.
+Requiere Python 3.12. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
 
 ```bash
 git clone https://github.com/DanyMolinaN/books-scraping-ri.git
 cd books-scraping-ri
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt pytest
+pip install -r requirements.txt
+ruff check .
+ruff format --check .
 pytest
 ```
 
