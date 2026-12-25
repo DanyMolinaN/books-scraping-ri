@@ -4,7 +4,7 @@ Estados: Libre · En curso · En revisión · Cerrado. Cada quien edita solo sus
 
 | Módulo | Desarrolla | Revisa | Estado | Issue | PR |
 |---|---|---|---|---|---|
-| M1. Crawler | José Luis | Dany | Libre | | |
+| M1. Crawler | José Luis | Dany | En revisión | | |
 | M2. Downloader | Dany | José Luis | Libre | | |
 | M3. Extractor clásico | José Luis | Dany | Libre | | |
 | M4. Extractor LLM | Dany | José Luis | Libre | | |

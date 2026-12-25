@@ -53,8 +53,8 @@ del README; cambiar un contrato exige acuerdo de los dos y actualizarlo en el mi
 
 ## Reglas
 
-- **Especificación antes que código.** Cada módulo tiene especificación, Issue, rama `feature/<nombre>`
-  y Pull Request.
+- **Especificación antes que código.** Cada módulo tiene especificación, Issue, rama
+  `M<n>/<Nombre>-<iniciales>` (por ejemplo `M1/Crawler-JA`) y Pull Request.
 - **Revisión cruzada.** Un agente nunca aprueba ni integra un PR: la decisión es de la persona que
   revisa. Nadie aprueba lo suyo.
 - **Plausible no es verificado.** El código que genera una IA no es su propia evidencia. Contrasta con
