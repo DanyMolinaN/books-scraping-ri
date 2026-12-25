@@ -1,0 +1,128 @@
+# Web scraping y recuperación de información · Books to Scrape
+
+Trabajo grupal de **Recuperación de la Información** (Escuela Politécnica Nacional).
+
+A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/) se compara un extractor determinista con uno basado en LLM, y se mide cómo afecta la extracción al ranking (BM25 y recuperación densa).
+
+**Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
+
+> **Estado:** ambiente preparado. Los módulos de `src/` están vacíos y `requirements.txt` solo tiene las herramientas de pruebas.
+
+## Reparto del trabajo
+
+Cada uno desarrolla cuatro módulos y revisa los cuatro del otro.
+
+| Iteración | Módulo | Archivo en `src/` | Desarrolla | Revisa | Salida principal |
+|---|---|---|---|---|---|
+| 1 | M1. Crawler | `crawler.py` | José Luis | Dany | `urls.csv` |
+| 1 | M2. Downloader | `downloader.py` | Dany | José Luis | HTML y `crawl_log.csv` |
+| 2 | M3. Extractor clásico | `classical_scraper.py` | José Luis | Dany | `books_classical.csv` |
+| 2 | M4. Extractor LLM | `llm_scraper.py` | Dany | José Luis | `books_llm.csv`, `llm_evidence.jsonl`, `books_enriched.jsonl` |
+| 3 | M5. Validación y robustez | `validation.py` | José Luis | Dany | Métricas de extracción y robustez |
+| 3 | M6. Construcción del corpus | `corpus.py` | Dany | José Luis | Corpus A, B, C y A50, B50, C50 |
+| 4 | M7. Motor de búsqueda | `retrieval.py` | José Luis | Dany | Rankings reproducibles |
+| 4 | M8. Evaluación RI | `evaluation.py` | Dany | José Luis | P@5 y NDCG@10 por consulta y sistema |
+
+Si la carga se desequilibra, se puede cambiar de común acuerdo y se anota aquí.
+
+### Tareas compartidas
+
+| Cuándo | Tarea | José Luis | Dany | Salida |
+|---|---|---|---|---|
+| Antes de M1 | Explorar el sitio: paginación, selectores, `robots.txt`, política de solicitudes | Sí | Sí | `docs/architecture.md`, `docs/data_dictionary.md` |
+| Antes de cada módulo | Acordar la especificación y crear el Issue | Sí | Sí | `docs/specifications/` |
+| Antes de ajustar M4 | Gold standard: anotar 25 fichas y verificar las 25 del otro | 25 + 25 | 25 + 25 | `sample_50.csv`, `gold_extraction.csv` |
+| Antes de ver rankings | Definir al menos 5 consultas en inglés | Sí | Sí | `queries.csv` |
+| Iteración 4 | Juzgar los 50 libros en cada consulta (grados 0, 1, 2) | Sí | Sí | `qrels_50.csv` |
+| Al final | Notebook, conclusiones y registro de revisión | Sí | Sí | `notebooks/experiments.ipynb`, `docs/review_log.md` |
+
+### Orden y dependencias
+
+```mermaid
+flowchart LR
+  M1[M1 Crawler] --> M2[M2 Downloader]
+  M2 --> M3[M3 Clásico]
+  M2 --> M4[M4 LLM]
+  M3 --> M5[M5 Validación]
+  M4 --> M5
+  M3 --> M6[M6 Corpus]
+  M4 --> M6
+  M6 --> M7[M7 Búsqueda]
+  M7 --> M8[M8 Evaluación]
+```
+
+Para trabajar en paralelo, cada módulo se desarrolla con archivos pequeños de prueba en `tests/fixtures/`, sin esperar al anterior.
+
+## Contratos entre módulos
+
+Acordarlos antes de programar. El detalle va en `docs/specifications/`.
+
+| De → a | Archivo | Columnas o contenido |
+|---|---|---|
+| M1 → M2 | `urls.csv` | `doc_id`, `source_url`, `catalogue_url`, fecha de descubrimiento |
+| M2 → M3, M4 | HTML en `data/raw/books/` y `crawl_log.csv` | `doc_id`, `source_url`, `final_url`, `status`, `http_status`, `fetched_at`, `elapsed_ms`, `bytes`, `html_path`, `sha256`, `error` |
+| M3, M4 → M5, M6 | `books_classical.csv`, `books_llm.csv` (mismo esquema) | `doc_id`, `book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`, `available_stock`, `number_of_reviews`, `image_url`, `source_url`, `scraped_at` |
+| M6 → M7 | Archivos de corpus | `doc_id`, `text` (metadatos aparte) |
+| M7 → M8 | Rankings | `query_id`, `doc_id`, `rank`, `score`, `corpus`, `model` |
+
+## Flujo por módulo (GitHub Flow)
+
+1. Escribir juntos la especificación y crear el Issue asignado a quien desarrolla.
+2. Crear la rama desde `main` actualizado, por ejemplo `feature/crawler`.
+3. Implementar y probar con *fixtures* o *mocks* (sin red ni API de LLM).
+4. Abrir el Pull Request hacia `main`, enlazar el Issue y adjuntar evidencias.
+5. Quien revisa ejecuta las pruebas, **aporta casos propios** y responde `Approve` o `Request changes`.
+6. Integrar solo con aprobación y pruebas en verde. Cerrar el Issue y borrar la rama.
+7. Anotar el módulo en `docs/review_log.md`, incluido el uso de IA.
+
+No se permiten autoaprobaciones ni integraciones sin revisión.
+
+## Reglas del experimento
+
+- Solicitudes secuenciales, con al menos 1 segundo entre ellas **sumando los dos equipos**. Conviene que una sola persona haga la descarga y comparta la copia.
+- No descargar imágenes, solo guardar sus URLs.
+- Los experimentos usan la copia local del HTML.
+- Los valores ausentes quedan vacíos; no se completan con suposiciones.
+- El gold standard se congela antes de medir. Los selectores y prompts se ajustan con fichas fuera de la muestra de 50.
+
+## Base reutilizable
+
+Del [Proyecto-1B-RI](https://github.com/Andro2k/Proyecto-1B-RI), adaptando y volviendo a probar:
+
+| Módulo | Qué se puede reutilizar |
+|---|---|
+| M7 | `preprocessing.py`, `inverted_index.py`, `models/bm25.py`, `embedder.py`, `vector_store.py` |
+| M8 | `evaluation.py` (ya calcula Precision@k y NDCG con ganancia 2^rel − 1) |
+
+## Instalación y pruebas
+
+Requiere Python 3.12. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
+
+```bash
+git clone https://github.com/DanyMolinaN/books-scraping-ri.git
+cd books-scraping-ri
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+ruff check .
+ruff format --check .
+pytest
+```
+
+## Estructura
+
+```
+src/                 módulos M1 a M8
+tests/fixtures/      datos pequeños para pruebas
+data/raw/            HTML original (ignorado por git)
+data/processed/      CSV y corpus
+data/gold_standard/  muestra y anotaciones
+docs/                arquitectura, diccionario, especificaciones y revisión
+notebooks/           experimentos y resultados
+.github/             plantilla de PR y CI
+```
+
+## Pendiente de acordar
+
+- Cómo entregar el HTML original: `data/raw/` está en `.gitignore` y la entrega pide los HTML o una copia común con manifiesto y hashes.
+- LLM a usar en M4 (local con Ollama o servicio autorizado) y modelo de embeddings de M7.
