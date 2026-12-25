@@ -41,3 +41,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** `tests/test_downloader_revision.py` con mocks, sin red: 2 casos pasan y 4 quedan como
   `xfail`. No se ejecutó la descarga real.
 - **Decisión:** pendiente de José Luis.
+
+### M3. Extractor clásico: uso de IA
+- **Pedido:** especificación, pruebas e implementación del extractor.
+- **Herramienta:** Claude.
+- **Verificado:** 8 pruebas sin red (fallaban antes de implementar), `ruff` y extracción de 5 fichas
+  reales con SHA-256 coincidente: 5 extraídas, 0 fallos.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
