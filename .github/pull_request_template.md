@@ -16,7 +16,7 @@ Desarrolla: · Revisa:
 Herramienta, para qué se usó y cómo se verificó.
 
 ## Antes de pedir revisión
-- [ ] `ruff check .`, `ruff format --check .` y `pytest` pasan
+- [ ] `uv run ruff check .`, `uv run ruff format --check .` y `uv run pytest` pasan
 - [ ] Pruebas de casos normales y de error, sin red ni API de LLM
 - [ ] Respeta los contratos entre módulos
 - [ ] Sin secretos ni datos inventados

@@ -96,17 +96,15 @@ Del [Proyecto-1B-RI](https://github.com/Andro2k/Proyecto-1B-RI), adaptando y vol
 
 ## Instalación y pruebas
 
-Requiere Python 3.12. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
+Requiere [uv](https://docs.astral.sh/uv/getting-started/installation/), que instala Python 3.12 y las dependencias fijadas en `uv.lock`. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
 
 ```bash
 git clone https://github.com/DanyMolinaN/books-scraping-ri.git
 cd books-scraping-ri
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-ruff check .
-ruff format --check .
-pytest
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
 ```
 
 ## Estructura
