@@ -14,5 +14,6 @@
 - **Pedido:** especificación, pruebas e implementación del crawler.
 - **Herramienta:** Claude.
 - **Verificado:** pruebas con un sitio simulado (fallaban antes de implementar) y `ruff`.
-- **Sin verificar:** selectores, `robots.txt` y número de fichas contra el sitio real.
+- **Ejecución real (José Luis, 2026-12-25, Windows):** 50 páginas, 1.000 URLs, 0 duplicados y 0 errores.
+- **Sin verificar:** inspección manual de los selectores y de `robots.txt` en el navegador.
 - **Aceptado o rechazado, y errores detectados:** pendiente de la revisión de José Luis y Dany.
