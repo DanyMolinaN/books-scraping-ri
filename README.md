@@ -111,6 +111,7 @@ uv run pytest
 
 ```bash
 uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
+uv run python -m src.classical_scraper  # M3: books_classical.csv (requiere la salida de M2)
 ```
 
 ## Estructura
