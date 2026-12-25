@@ -1,0 +1,14 @@
+# Estado del trabajo
+
+Estados: Libre · En curso · En revisión · Cerrado. Cada quien edita solo sus filas.
+
+| Módulo | Desarrolla | Revisa | Estado | Issue | PR |
+|---|---|---|---|---|---|
+| M1. Crawler | José Luis | Dany | Libre | | |
+| M2. Downloader | Dany | José Luis | Libre | | |
+| M3. Extractor clásico | José Luis | Dany | Libre | | |
+| M4. Extractor LLM | Dany | José Luis | Libre | | |
+| M5. Validación | José Luis | Dany | Libre | | |
+| M6. Corpus | Dany | José Luis | Libre | | |
+| M7. Búsqueda | José Luis | Dany | Libre | | |
+| M8. Evaluación | Dany | José Luis | Libre | | |
