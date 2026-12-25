@@ -1,0 +1,1 @@
+"""Módulo classical_scraper."""
