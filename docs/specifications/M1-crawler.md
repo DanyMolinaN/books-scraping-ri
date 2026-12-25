@@ -1,6 +1,6 @@
 # M1. Crawler
 
-**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** propuesta, pendiente de acuerdo entre los dos
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** implementada e integrada (PR #4)
 
 ## Propósito
 Descubrir las URLs de las fichas recorriendo la paginación desde la página principal, sin
@@ -40,10 +40,10 @@ Fallo probable: si cambia la clase `product_pod`, el crawler no encontraría fic
 página sin fichas se registra como error.
 
 ## Criterios de aceptación
-- [ ] El catálogo se recorre hasta la página sin enlace siguiente.
-- [ ] Las fichas son únicas, válidas y del mismo sitio.
-- [ ] Termina aunque la paginación tenga un ciclo.
-- [ ] En una ejecución real se justifica cualquier diferencia frente a las 1.000 fichas.
+- [x] El catálogo se recorre hasta la página sin enlace siguiente.
+- [x] Las fichas son únicas, válidas y del mismo sitio.
+- [x] Termina aunque la paginación tenga un ciclo.
+- [x] En una ejecución real se justifica cualquier diferencia frente a las 1.000 fichas.
 
 ## Casos de prueba previstos
 Enlaces relativos, última página, duplicado, ciclo, enlace externo, respuesta fallida, 429 con
