@@ -17,13 +17,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
-          python-version: '3.12'
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: ruff check .
-      - run: ruff format --check .
+          version: '0.13.13'
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - name: requirements.txt al día
+        run: |
+          uv export --quiet --locked --no-hashes -o requirements.txt
+          git diff --exit-code requirements.txt
 
   pytest:
     strategy:
@@ -34,9 +38,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
-          python-version: '3.12'
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: pytest -ra
+          version: '0.13.13'
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --locked pytest -ra

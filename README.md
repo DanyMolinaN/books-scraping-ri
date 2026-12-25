@@ -6,7 +6,7 @@ A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/)
 
 **Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
 
-> **Estado:** ambiente preparado. Los módulos de `src/` están vacíos y `requirements.txt` solo tiene las herramientas de pruebas.
+> **Estado:** ambiente preparado. M1 está cerrado y M2 está pendiente de revisión en su rama; el avance se sigue en [docs/estado.md](docs/estado.md).
 
 ## Reparto del trabajo
 
@@ -59,7 +59,7 @@ Acordarlos antes de programar. El detalle va en `docs/specifications/`.
 
 | De → a | Archivo | Columnas o contenido |
 |---|---|---|
-| M1 → M2 | `urls.csv` | `doc_id`, `source_url`, `catalogue_url`, fecha de descubrimiento |
+| M1 → M2 | `urls.csv` | `doc_id`, `source_url`, `catalogue_url`, `discovered_at` |
 | M2 → M3, M4 | HTML en `data/raw/books/` y `crawl_log.csv` | `doc_id`, `source_url`, `final_url`, `status`, `http_status`, `fetched_at`, `elapsed_ms`, `bytes`, `html_path`, `sha256`, `error` |
 | M3, M4 → M5, M6 | `books_classical.csv`, `books_llm.csv` (mismo esquema) | `doc_id`, `book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`, `available_stock`, `number_of_reviews`, `image_url`, `source_url`, `scraped_at` |
 | M6 → M7 | Archivos de corpus | `doc_id`, `text` (metadatos aparte) |
@@ -68,7 +68,7 @@ Acordarlos antes de programar. El detalle va en `docs/specifications/`.
 ## Flujo por módulo (GitHub Flow)
 
 1. Escribir juntos la especificación y crear el Issue asignado a quien desarrolla.
-2. Crear la rama desde `main` actualizado, por ejemplo `feature/crawler`.
+2. Crear la rama desde `main` actualizado, con el formato `M<n>/<Nombre>-<iniciales>`, por ejemplo `M1/Crawler-JA` (Dany usa sus iniciales).
 3. Implementar y probar con *fixtures* o *mocks* (sin red ni API de LLM).
 4. Abrir el Pull Request hacia `main`, enlazar el Issue y adjuntar evidencias.
 5. Quien revisa ejecuta las pruebas, **aporta casos propios** y responde `Approve` o `Request changes`.
@@ -96,17 +96,21 @@ Del [Proyecto-1B-RI](https://github.com/Andro2k/Proyecto-1B-RI), adaptando y vol
 
 ## Instalación y pruebas
 
-Requiere Python 3.12. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
+Requiere [uv](https://docs.astral.sh/uv/getting-started/installation/), que instala Python 3.12 y las dependencias fijadas en `uv.lock`. El CI ejecuta estas mismas comprobaciones en cada Pull Request (Ubuntu y Windows).
 
 ```bash
 git clone https://github.com/DanyMolinaN/books-scraping-ri.git
 cd books-scraping-ri
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-ruff check .
-ruff format --check .
-pytest
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+
+## Ejecución
+
+```bash
+uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
 ```
 
 ## Estructura
