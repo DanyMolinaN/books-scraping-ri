@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Web scraping y recuperación de información sobre Books to Scrape"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "beautifulsoup4==4.15.0",
+]
 
 [dependency-groups]
 dev = [

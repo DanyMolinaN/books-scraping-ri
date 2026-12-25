@@ -6,7 +6,7 @@ A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/)
 
 **Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
 
-> **Estado:** ambiente preparado. Los módulos de `src/` están vacíos y `requirements.txt` solo tiene las herramientas de pruebas.
+> **Estado:** ambiente preparado. M1 está implementado y pendiente de revisión; los demás módulos de `src/` están vacíos.
 
 ## Reparto del trabajo
 
@@ -105,6 +105,12 @@ uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
+```
+
+## Ejecución
+
+```bash
+uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
 ```
 
 ## Estructura
