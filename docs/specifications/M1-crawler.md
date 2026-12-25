@@ -30,7 +30,7 @@ construirlas a partir de identificadores.
   segundos. Otros códigos no se reintentan.
 - Una página con error o que no es HTML no se guarda; queda en el informe.
 
-## Selectores (supuestos, por verificar en el sitio)
+## Selectores (ver [arquitectura](../architecture.md))
 | Elemento | Selector |
 |---|---|
 | Enlace a la ficha | `article.product_pod h3 a` |
