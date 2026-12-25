@@ -37,3 +37,13 @@ red, HTTP 429 o 5xx. Se envía un `User-Agent` que identifica el proyecto.
 - Inspeccionar en el navegador al menos cinco fichas de distintas categorías y documentar los
   selectores de cada atributo (ambos, con el HTML de M2).
 - Comparar el HTML recibido con el DOM inspeccionado en esas fichas.
+
+## Exploración del sitio: fichas
+
+Observado el 2026-12-25 en 5 fichas de categorías distintas. Los selectores están en la
+[especificación de M3](specifications/M3-classical.md).
+
+- La sección «Products you recently viewed» aparece según la sesión y repite `p.price_color` y
+  `p.star-rating` de otros libros.
+- Las 5 descripciones terminan en `...more` y repiten su primer fragmento. M3 las conserva tal como
+  vienen; hay que decidir cómo tratarlas al construir el corpus (M6).

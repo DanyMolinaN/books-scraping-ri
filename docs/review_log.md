@@ -23,3 +23,10 @@
 El [PR #3](https://github.com/DanyMolinaN/books-scraping-ri/pull/3) (Issue #2) lo integró José Luis
 el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 [PR #4](https://github.com/DanyMolinaN/books-scraping-ri/pull/4) sobre M1 completo, ya integrado.
+
+### M3. Extractor clásico: uso de IA
+- **Pedido:** especificación, pruebas e implementación del extractor.
+- **Herramienta:** Claude.
+- **Verificado:** 8 pruebas sin red (fallaban antes de implementar), `ruff` y extracción de 5 fichas
+  reales con SHA-256 coincidente: 5 extraídas, 0 fallos.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

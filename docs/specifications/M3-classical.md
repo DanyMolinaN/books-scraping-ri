@@ -27,7 +27,10 @@ Extraer con reglas los campos de cada ficha a partir del HTML local, sin acceso 
 | `image_url` | `#product_gallery img` | URL absoluta, resuelta contra `final_url` |
 | `scraped_at` | `fetched_at` del registro de M2 | UTC, ISO 8601 |
 
-**Los selectores son una hipótesis:** hay que comprobarlos con HTML real antes de programar.
+Selectores comprobados el 2026-12-25 sobre 5 fichas descargadas con M2. Precio y calificación se limitan
+a `div.product_main` porque «Products you recently viewed» repite esos selectores con otros libros.
+El HTML se busca en `data/raw/books/` con el nombre que indica `html_path`, así una copia movida sigue
+sirviendo.
 
 ## Comportamiento
 - Un campo ausente o que no se puede interpretar queda vacío; no se supone ningún valor.
@@ -35,10 +38,10 @@ Extraer con reglas los campos de cada ficha a partir del HTML local, sin acceso 
 - La misma entrada produce siempre la misma salida.
 
 ## Criterios de aceptación
-- [ ] Las columnas coinciden con el contrato del README.
-- [ ] Se informa cuántas fichas se extrajeron y cuántas fallaron.
-- [ ] Ejecutar dos veces produce archivos idénticos.
-- [ ] No se abre ninguna conexión de red.
+- [x] Las columnas coinciden con el contrato del README.
+- [x] Se informa cuántas fichas se extrajeron y cuántas fallaron.
+- [x] Ejecutar dos veces produce archivos idénticos.
+- [x] No se abre ninguna conexión de red.
 
 ## Casos de prueba previstos
 Ficha completa, sin descripción, precio o calificación inválidos, stock sin número, HTML alterado,
