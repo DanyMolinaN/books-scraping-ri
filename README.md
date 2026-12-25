@@ -6,7 +6,7 @@ A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/)
 
 **Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
 
-> **Estado:** ambiente preparado. M1 está cerrado y M2 está pendiente de revisión en su rama; el avance se sigue en [docs/estado.md](docs/estado.md).
+> **Estado:** ambiente preparado. M1 y M3 están integrados y M2 está pendiente de revisión en su rama; el avance se sigue en [docs/estado.md](docs/estado.md).
 
 ## Reparto del trabajo
 

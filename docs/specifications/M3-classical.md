@@ -1,6 +1,6 @@
 # M3. Extractor clásico
 
-**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** propuesta, pendiente de acuerdo entre los dos
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** implementada e integrada (PR #7)
 
 ## Propósito
 Extraer con reglas los campos de cada ficha a partir del HTML local, sin acceso a la red ni LLM.
