@@ -1,7 +1,7 @@
 # M5 · Validación y robustez
 
-**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** propuesta, pendiente de acuerdo y de
-contrastar con el enunciado.
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** contrastada con el enunciado (§11),
+pendiente de acuerdo.
 
 ## Propósito
 
@@ -20,41 +20,52 @@ responden ante HTML alterado. M5 no modifica las salidas de M3 ni de M4.
 El gold standard lo anotan las dos personas a mano; ningún agente lo rellena ni lo corrige. Las fichas
 usadas para ajustar selectores o prompts quedan fuera de la muestra.
 
-## Comparación (propuesta)
+## Comparación
 
-- Se unen las filas por `doc_id`. Una ficha de la muestra sin fila en un extractor cuenta como fallo.
-- Campos evaluados: `book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`,
-  `available_stock`, `number_of_reviews` e `image_url`.
-- Texto: se compara tras normalizar Unicode (NFC) y colapsar espacios; se distinguen mayúsculas.
+Mismas 50 fichas y diez campos para M3 y M4 (500 comparaciones por método), alineados por `doc_id`:
+`book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`, `available_stock`,
+`number_of_reviews` e `image_url`. Una ficha sin fila no sale del denominador y se cuenta como error
+de ejecución; sus campos se comparan como vacíos.
+
+Reglas idénticas para ambos (se acuerdan antes de evaluar):
+
+- Texto y URL: Unicode NFC y espacios colapsados; se distinguen mayúsculas.
+- `currency`: sin distinguir mayúsculas.
 - `price`: igualdad decimal. `rating`, `available_stock`, `number_of_reviews`: igualdad entera.
-- Cada par se clasifica como correcto, incorrecto, omitido (hay valor en el gold y no en la salida),
-  inventado (hay valor en la salida y no en el gold) o ausente en ambos.
+- Nulo es el campo vacío; cero no es nulo.
 
-## Métricas (propuesta)
+| Resultado | Gold | Salida |
+|---|---|---|
+| correcto | igual a la salida, o ambos vacíos | |
+| omitido | con valor | vacía |
+| erróneo | con valor | otro valor |
+| inventado | vacío | con valor |
 
-Por extractor y campo, con `correctos`, `incorrectos`, `omitidos` e `inventados`:
+## Métricas
 
-- precisión = correctos / (correctos + incorrectos + inventados)
-- recall = correctos / (correctos + incorrectos + omitidos)
-- F1 = media armónica de las dos; si un denominador es cero, la métrica queda vacía.
+Por campo y globales:
 
-Además, la proporción de fichas con todos los campos correctos.
+- exactitud = correctos / campos evaluados;
+- exactitud sobre presentes = correctos con valor en el gold / campos con valor en el gold;
+- completitud = salidas no vacías con valor en el gold / campos con valor en el gold;
+- número de omisiones, erróneos, inventados y errores de ejecución.
 
-## Robustez (propuesta)
+Además: tasa de valores sin evidencia, latencia media y mediana por documento (incluye preparación,
+validación y reintentos; excluye la descarga) y costo de API si aplica.
 
-Sobre copias en memoria del HTML local se aplican alteraciones deterministas, una por vez:
+## Robustez
 
-1. Cambiar el nombre de las clases CSS de precio y disponibilidad.
-2. Envolver el bloque principal en un `div` adicional.
-3. Cambiar el orden de las filas de la tabla de información.
-4. Quitar el bloque de descripción.
+10 fichas de la muestra y una copia local modificada de cada una: clases renombradas, elementos
+reorganizados o ruido añadido, conservando todos los hechos (incluida la valoración). Se ejecutan M3
+y M4 congelados sobre las 10 originales y las 10 variantes, y se informa
+ΔAccuracy = Accuracy(modificado) − Accuracy(original). Los originales no se tocan.
 
-Se mide cuántos campos siguen correctos respecto al gold. Los originales no se modifican.
+## Salidas y entregables
 
-## Salidas (propuesta)
-
-`data/processed/extraction_metrics.csv` (`extractor`, `field`, conteos, `precision`, `recall`, `f1`) y
-`data/processed/robustness.csv` (las mismas columnas más `perturbation`).
+- `data/processed/extraction_metrics.csv`: una fila por extractor y campo, más `global`.
+- Tablas, gráfico de exactitud y latencia, y análisis de al menos cinco errores con evidencia del
+  HTML (en el notebook).
+- Copias modificadas y comparación de robustez.
 
 ## Errores
 
@@ -62,12 +73,13 @@ Si falta un archivo, una columna o hay un `doc_id` repetido, M5 se detiene con u
 
 ## Criterios de aceptación
 
-- [ ] Métricas reproducibles y comprobadas con un caso calculado a mano.
+- [ ] Métricas comprobadas con un ejemplo pequeño calculado a mano.
 - [ ] Ambos extractores se evalúan con las mismas reglas y la misma muestra.
 - [ ] Las pruebas usan *fixtures*, sin red ni Ollama.
 
 ## Por acordar
 
-- Qué métricas y qué pruebas de robustez exige el enunciado.
-- Cómo se eligen las 50 fichas (propuesta: sorteo con semilla fija sobre `urls.csv`).
-- Si la robustez incluye M4, que requiere ejecutar Ollama sobre cada ficha alterada.
+- Reglas de comparación de esta propuesta.
+- Muestra: semilla sobre el listado ordenado por `doc_id`, sin las fichas usadas para desarrollar.
+- M4 no guarda la latencia por documento (solo la imprime): hace falta registrarla.
+- Cómo se define «valor sin evidencia» para M3, que no produce evidencias.

@@ -290,5 +290,5 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Pedido:** continuar con M5 e indicar pendientes.
 - **Herramienta:** Claude.
 - **Resultado:** propuesta de especificación a partir del README y de las especificaciones de M3 y M4;
-  no se contrastó con el enunciado ni se implementó código.
+  contrastada después con el §11 del enunciado; la primera versión proponía precisión, recall y F1, que no eran lo pedido.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
