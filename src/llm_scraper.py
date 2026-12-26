@@ -598,7 +598,7 @@ def _cached_values(
         for item in evidence
         if item.get("doc_id") == doc_id and _compatible(item, input_sha256, model)
     }
-    # Sin ningún valor de origen no hubo respuesta válida: se vuelve a intentar.
+    # Sin ningún valor de origen no hubo respuesta válida: no hay nada que reutilizar.
     if not set(_EVIDENCE_FIELDS).issubset(by_field) or not any(
         item["source_value"] for field, item in by_field.items() if field != "description"
     ):
@@ -786,7 +786,8 @@ def run(
             for item in prior_by_doc.get(doc_id, [])
             if item.get("status") == "error"
         ]
-        if cached is not None and errors and retry_failed and doc_id in target_ids:
+        retry = retry_failed and doc_id in target_ids
+        if cached is not None and errors and retry:
             cached = None
         compatible = [
             item for item in prior_by_doc.get(doc_id, []) if _compatible(item, input_sha256, model)
@@ -795,6 +796,11 @@ def run(
             # Falló antes: conserva su fila y su evidencia aunque --limit no la incluya.
             keep_failed_row(row)
             evidence_by_doc[doc_id] = compatible
+            # Con todos los campos registrados, el intento terminó: solo se repite si se pide.
+            if not retry and {item["field"] for item in compatible} >= set(_EVIDENCE_FIELDS):
+                done.add(doc_id)
+                if doc_id in target_ids:
+                    failures.append((doc_id, "; ".join(errors)))
         if cached is not None:
             if errors and doc_id in target_ids:
                 failures.append((doc_id, "; ".join(errors)))

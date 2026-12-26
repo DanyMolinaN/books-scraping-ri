@@ -919,6 +919,31 @@ def test_reanuda_fichas_con_campos_fallidos_y_solo_repite_si_se_pide(tmp_path):
     assert run(tmp_path, buena, retry_failed=True, sleep=lambda s: None) == (1, [])
 
 
+@pytest.mark.parametrize(
+    "respuestas",
+    [[error_esquema()] * 3, [OllamaTimeoutError("Timeout de 120 s")]],
+    ids=["sin-json-valido", "timeout"],
+)
+def test_una_ficha_sin_ningun_valor_solo_se_reintenta_con_retry_failed(tmp_path, respuestas):
+    # Como 2a5a019f5559ce4d en la muestra: falló sin dejar ningún valor de origen.
+    crear_entrada(tmp_path, "book-1")
+    run(tmp_path, FakeClient(*respuestas), sleep=lambda _: None)
+    procesados = tmp_path / "processed"
+    salidas = ("books_llm.csv", "llm_evidence.jsonl")
+    antes = [(procesados / nombre).read_bytes() for nombre in salidas]
+
+    cliente = FakeClient()
+    total, errores = run(tmp_path, cliente, sleep=lambda _: None)
+
+    assert cliente.calls == []
+    assert total == 0 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert [(procesados / nombre).read_bytes() for nombre in salidas] == antes
+
+    reintento = FakeClient(respuesta_extraccion())
+    assert run(tmp_path, reintento, retry_failed=True) == (1, [])
+    assert llamadas_de_tipo(reintento, OllamaExtractionResponse) == 1
+
+
 def test_un_valor_que_no_se_puede_normalizar_no_queda_verificado():
     fields = respuesta_extraccion().model_dump()
     fields["rating"] = {"value": "star-rating", "evidence": '<p class="star-rating Three">'}
@@ -981,7 +1006,7 @@ def test_una_ficha_fallida_no_se_enriquece_y_se_puede_reintentar(tmp_path):
     vacios = set(m4.CSV_FIELDS) - {"doc_id", "source_url", "scraped_at"}
     assert all(fila[campo] == "" for campo in vacios)
 
-    assert run(tmp_path, FakeClient(respuesta_extraccion())) == (1, [])
+    assert run(tmp_path, FakeClient(respuesta_extraccion()), retry_failed=True) == (1, [])
 
 
 def test_limit_no_borra_la_fila_de_una_ficha_fallida(tmp_path):
@@ -1003,7 +1028,7 @@ def test_un_timeout_no_detiene_las_demas_fichas(tmp_path):
 
     assert total == 1 and [doc_id for doc_id, _ in errores] == ["book-1"]
     assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 2
-    assert run(tmp_path, FakeClient(respuesta_extraccion())) == (2, [])
+    assert run(tmp_path, FakeClient(respuesta_extraccion()), retry_failed=True) == (2, [])
 
 
 def test_un_timeout_al_enriquecer_conserva_los_hechos_y_sigue(tmp_path):

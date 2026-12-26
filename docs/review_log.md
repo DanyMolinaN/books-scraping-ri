@@ -385,3 +385,17 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   tokens de la extracción ya hecha no se midieron.
 - **Por acordar:** idioma del enriquecimiento y `description` sin LLM.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Reintento de fichas fallidas solo a petición
+- **Pedido:** que una ficha ya fallida se reintente solo con `--retry-failed`
+  (`2a5a019f5559ce4d` en la muestra).
+- **Herramienta:** Claude.
+- **Error detectado:** una ficha sin ningún valor de origen se volvía a extraer en cada corrida, así
+  que regenerar solo el enriquecimiento habría consultado de nuevo al modelo por su extracción.
+- **Corregido:** si la evidencia compatible tiene los diez campos, se conserva. El enriquecimiento con
+  error se sigue reintentando solo.
+- **Cambio en dos pruebas:** `test_una_ficha_fallida_no_se_enriquece_y_se_puede_reintentar` y
+  `test_un_timeout_no_detiene_las_demas_fichas` ahora pasan `retry_failed=True`.
+- **Verificado:** dos casos nuevos (sin JSON válido y timeout) fallaban antes del cambio; 155 pruebas y
+  `ruff` pasan, sin red ni Ollama.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
