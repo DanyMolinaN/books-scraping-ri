@@ -1,11 +1,13 @@
 # M4. Extractor LLM
 
-**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** acordada para implementación
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** cambio híbrido implementado por
+Dany, pendiente de revisión cruzada
 
 ## Propósito
 
-Extraer con un modelo local (Ollama) los mismos campos que M3, con evidencia por campo comprobada
-por código, y generar aparte un enriquecimiento inferencial.
+Extraer los campos factuales con un modelo local (Ollama), salvo `description`, que se obtiene
+determinísticamente del HTML por su estructura conocida. Cada campo conserva evidencia comprobada
+por código; el enriquecimiento inferencial se genera aparte.
 
 ## Entradas
 
@@ -21,11 +23,12 @@ M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 | Archivo | Contenido |
 |---|---|
 | `books_llm.csv` | Mismo esquema y orden que `books_classical.csv` |
-| `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `verified`, `model`, `prompt_version`, `attempts`, `input_sha256`, `status`, `error` |
-| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version`, `input_sha256`, `status`, `attempts` |
+| `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `candidate_evidence`, `extraction_method`, `verified`, `model`, `prompt_version`, `cleaning_version`, `attempts`, `input_sha256`, `status`, `error` |
+| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version`, `input_sha256`, `status`, `attempts` |
 
 `llm_evidence.jsonl` también registra `temperature`, `seed` y `num_ctx` para reproducir la
-configuración del modelo.
+configuración del modelo en los campos de Ollama; para la descripción determinista, los parámetros
+quedan nulos y `model` vacío.
 
 `books_llm.csv` contiene hechos extraídos. `books_enriched.jsonl` contiene inferencias y no se
 mezcla con los campos factuales.
@@ -35,31 +38,48 @@ mezcla con los campos factuales.
 | Columna | El modelo devuelve | El código hace |
 |---|---|---|
 | `doc_id`, `source_url`, `scraped_at` | Nada | Los toma del registro de M2 |
-| `book_id`, `title`, `category`, `description` | El texto de origen con evidencia | Decodifica entidades y valida la evidencia |
+| `book_id`, `title`, `category` | El texto de origen con evidencia | Decodifica entidades y valida la evidencia |
+| `description` | Nada | Lee el párrafo `#product_description + p` del HTML original; guarda su texto y el `<p>` literal completo como evidencia |
 | `price`, `currency` | El precio como aparece, con evidencia | Separa el número y convierte `£` en `GBP` |
 | `rating` | La palabra de la clase (`Three`), con evidencia | La convierte en entero |
 | `available_stock`, `number_of_reviews` | El texto de origen, con evidencia | Extrae el entero |
 | `image_url` | El valor de `src`, con evidencia | Resuelve la ruta contra `final_url` |
 
-M4 no usa selectores para extraer valores. Un campo ausente o sin evidencia válida queda vacío;
-no se completa con conocimiento externo.
+Solo `description` usa la estructura `#product_description + p`, igual que M3; su texto se extrae
+del HTML de M2, no se copia del CSV de M3 ni se envía al modelo. Los demás campos factuales se
+extraen con Ollama. Un campo ausente o sin evidencia válida queda vacío; no se completa con
+conocimiento externo.
 
 ## Modelo y validación
 
 - Usar Ollama local en `LLM_BASE_URL` y `qwen2.5:3b` de `LLM_MODEL`; registrar el nombre y versión
   del modelo.
-- Solicitar salida JSON estructurada y validarla con modelos Pydantic antes de escribir los archivos.
+- Solicitar salida JSON estructurada para los campos de Ollama y validarla con modelos Pydantic
+  antes de escribir los archivos. `description` no forma parte del esquema enviado al modelo.
 - Usar `temperature=0`, `seed=42` y `num_ctx=8192`.
-- Aplicar timeout configurable (120 segundos por defecto), hasta 3 intentos por ficha y esperas de
-  1 y 2 segundos entre reintentos ante JSON, esquema o evidencia inválidos. Los reintentos indican
-  qué campos deben corregirse; no repiten exactamente el mismo prompt. Si Ollama no responde,
-  detener el proceso con un error explícito.
+- Aplicar timeout configurable (120 segundos por defecto), hasta 3 intentos para los campos de
+  Ollama y esperas de 1 y 2 segundos entre reintentos ante JSON, esquema o evidencia inválidos.
+  Los reintentos indican qué campos deben corregirse y usan un esquema Pydantic parcial para
+  solicitar solo esos campos; si no se pudo validar la primera respuesta, se conserva el esquema
+  completo. Si Ollama no responde, detener el proceso con un error explícito.
 - Pedir valores de origen sin normalizar y la cita literal contigua más corta que los contiene
   (usar el propio valor como evidencia si aparece en el HTML). El prompt especifica que el precio
   incluye el símbolo, la calificación se devuelve como palabra (`Three`), la imagen conserva el
-  valor relativo original de `src` y la categoría corresponde al enlace del breadcrumb.
+  valor relativo original de `src` y la categoría es el texto visible del enlace más profundo del
+  breadcrumb, no su `href` ni el enlace raíz.
 - Mantener `--limit N` para ejecutar sobre una muestra pequeña.
-- Reanudar solo resultados cuyo SHA-256 de entrada, modelo y versión de prompt coincidan.
+- Reanudar solo resultados cuyo SHA-256 de entrada, modelo, versión del prompt y versión de limpieza
+  coincidan.
+
+## Extracción determinista de `description`
+
+Se localiza el `<p>` inmediatamente posterior al bloque `div#product_description`, como en el
+selector de M3 `#product_description + p`. BeautifulSoup aplica `get_text(strip=True)` para producir
+el valor de texto, pero la evidencia se toma como subcadena del HTML original: no se serializa ni se
+reconstruye el elemento. El campo no se solicita a Ollama y registra el método
+`html-structure`, cero intentos, `model` vacío, parámetros de generación nulos y
+`candidate_evidence` vacío. Si falta el bloque o el párrafo, queda vacío y se informa el fallo; no
+se reintenta con el modelo.
 
 ## Limpieza del HTML
 
@@ -77,13 +97,23 @@ La evidencia de cada campo se valida por código:
 
 1. Decodificar entidades HTML con `html.unescape` y unificar saltos de línea en el HTML original,
    la evidencia y el valor de origen (por ejemplo, convertir `&#39;` en `'`).
-2. Comprobar que el fragmento de evidencia aparece literalmente en el HTML original decodificado.
-3. Comprobar que `source_value` aparece dentro de la evidencia.
+2. Para los campos de Ollama, comprobar que su fragmento de evidencia aparece literalmente en el
+   HTML original decodificado y contiene `source_value`. Para `description`, comprobar que el valor
+   extraído coincide con el texto completo del párrafo y que la evidencia es el elemento `<p>`
+   literal completo.
+3. Si una cita de Ollama no es literal, se puede usar `source_value` como evidencia solo cuando el propio valor
+   aparece literalmente en el HTML decodificado. Se guarda esa evidencia aceptada en `evidence` y la
+   cita original del modelo en `candidate_evidence` para auditoría; no se reconstruye ni normaliza
+   ninguna cita.
 4. Transformar `source_value` al `value` final mediante código determinista (por ejemplo, `Three` a
    `3`, o una ruta `src` relativa a una URL absoluta) y validar esa transformación.
-5. Si falla cualquiera de las comprobaciones, dejar vacío ese campo en el CSV, conservar el
-   `source_value` y `evidence` candidatos para diagnóstico y guardar `verified: false` en
+5. Si falla la cita y el valor tampoco aparece literalmente en el HTML, dejar vacío ese campo en el
+   CSV, conservar `source_value` y `candidate_evidence` para diagnóstico y guardar `verified: false` en
    `llm_evidence.jsonl`.
+6. Rechazar una categoría que tenga forma de URL o ruta, aunque aparezca literalmente en el HTML:
+   el contrato requiere el texto visible de la categoría.
+7. No permitir que un prefijo, resumen o resultado del modelo reemplace la extracción determinista
+   completa de `description`.
 
 La validación se hace contra el HTML original, aunque se haya preparado una versión reducida para
 el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
@@ -93,8 +123,8 @@ medirá ese tipo de error.
 
 - Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
 - Un campo sin evidencia verificada queda vacío.
-- El JSONL conserva el candidato no verificado para auditar los fallos; ese candidato nunca pasa al
-  CSV factual.
+- El JSONL conserva la cita original del modelo como `candidate_evidence`; si se usa el valor como
+  evidencia alternativa, ambas cadenas quedan registradas. Ningún campo no verificado pasa al CSV.
 - Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
 - Los errores se registran sin incluir secretos.
 - `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.

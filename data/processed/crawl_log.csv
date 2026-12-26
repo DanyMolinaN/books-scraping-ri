@@ -1,0 +1,2 @@
+doc_id,source_url,final_url,status,http_status,fetched_at,elapsed_ms,bytes,html_path,sha256,error
+8496bf8dba16cd78,https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html,https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html,ok,200,2026-12-26T01:07:16+00:00,1265,9279,data/raw/books/8496bf8dba16cd78.html,a6e572bec156bf80ff3149b89b6d218cdcf8866ccc26ccf69a5431db8e142c6a,

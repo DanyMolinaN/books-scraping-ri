@@ -65,6 +65,10 @@ Acordarlos antes de programar. El detalle va en `docs/specifications/`.
 | M6 → M7 | Archivos de corpus | `doc_id`, `text` (metadatos aparte) |
 | M7 → M8 | Rankings | `query_id`, `doc_id`, `rank`, `score`, `corpus`, `model` |
 
+En M4, Ollama extrae los campos factuales salvo `description`, que se obtiene del HTML local con
+la misma estructura `#product_description + p` de M3 y conserva el `<p>` original como evidencia.
+El método de extracción se registra en `llm_evidence.jsonl`.
+
 ## Flujo por módulo (GitHub Flow)
 
 1. Escribir juntos la especificación y crear el Issue asignado a quien desarrolla.

@@ -159,3 +159,87 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `uv run ruff format --check .` y `git diff --check`: aprobados.
 - **Conclusión:** `m4-v4` mejora el resultado de esta ficha, pero M4 aún no logra extracción factual
   completa con el modelo real. No se relajó la validación ni se aceptaron los cuatro campos fallidos.
+
+### M4. Validación de evidencia y protección de reanudación
+- **Ejecución real de `m4-v5`:** sobre el mismo HTML y `gemma3:latest`, el programa terminó sin
+  errores y marcó los diez registros de evidencia (nueve campos del modelo y moneda derivada) como
+  verificados. Al comparar con M3 se detectó que `category` era la ruta `../category/books_1/index.html`,
+  no la etiqueta visible `Poetry`. La coincidencia literal por sí sola no bastaba para aceptar ese
+  campo.
+- **Ajustes de `m4-v6`:** el prompt aclara que `category` es la etiqueta visible del enlace de
+  categoría más profundo; el código rechaza valores con forma de ruta/URL. Si una cita propuesta no
+  es literal, solo se usa `source_value` como evidencia alternativa si ese valor aparece literalmente
+  en el HTML; se conserva además la cita original en `candidate_evidence`. No se infiere ni se
+  completa ningún valor por reglas.
+- **Reanudación y fallos:** `CLEANING_VERSION` ahora forma parte de la clave de caché y los JSONL
+  registran la versión. Se eliminó el parámetro `status` sin uso de `_evidence_rows`. Los dos
+  intentos reales de Gemma agotaron los timeouts de 300 y 600 s. El primero expuso que la
+  persistencia podía reemplazar salidas previas por archivos vacíos; `persist_partial` ahora las
+  conserva si aún no hay resultados nuevos, cubierto por una prueba.
+- **Ejecución real de `m4-v6`:** con el modelo acordado `qwen2.5:3b`, `LLM_TIMEOUT=600` y una sola
+  ficha local, el comando terminó con código 0 en dos intentos. Los diez registros de evidencia
+  (nueve campos y moneda derivada) pasaron la comprobación literal; categoría fue `Poetry`. El hash
+  de entrada coincide y el enriquecimiento terminó en un intento con listas no vacías.
+- **Problema restante detectado por comparación con M3:** la descripción de M4 tenía 390 caracteres
+  frente a los 1.017 del párrafo completo de M3. Aunque era un fragmento literal, estaba truncada.
+  `m4-v7` añade una comprobación de que la descripción coincida con el contenido completo de un
+  párrafo del HTML y feedback explícito para no resumir ni cortar.
+- **Ejecución real de `m4-v7`:** Qwen volvió a entregar una descripción parcial; el verificador
+  rechazó el párrafo y el comando terminó con código 1, sin aceptar el prefijo como descripción
+  completa.
+- **Ajuste `m4-v8`:** los reintentos ahora usan un modelo Pydantic parcial y piden corregir solo
+  los campos que fallaron, conservando los campos previos válidos. Se añadió una prueba que confirma
+  que la respuesta parcial se fusiona con los otros campos.
+- **Ejecución real de `m4-v8`:** Qwen siguió devolviendo 390 caracteres en la descripción aun con
+  el esquema parcial; el campo se rechazó y el comando terminó con código 1. Una solicitud
+  diagnóstica con `num_predict=2048` informó `done_reason=stop`, `eval_count=190` y la misma longitud,
+  por lo que no se atribuyó el recorte a un límite de salida.
+- **Ajuste `m4-v9`:** se aclaró que la descripción es el párrafo después del encabezado
+  `Product Description`, preservando texto repetido y el sufijo `...more`.
+- **Ejecución real de `m4-v9`:** Qwen devolvió 641 de 1.017 caracteres, comenzando en el offset 376
+  (omitió la primera aparición repetida); el verificador rechazó el valor. El comando terminó con
+  código 1.
+- **Ajuste `m4-v10`:** el error ahora informa longitud y posición del fragmento y el prompt de
+  reparación pide volver al primer carácter, incluyendo el texto previo a la repetición.
+- **Ejecución real de `m4-v10`:** Qwen repitió 641 de 1.017 caracteres desde la posición 376; el
+  error específico quedó registrado y el campo siguió rechazado.
+- **Ajuste `m4-v11`:** el prompt ahora exige que la evidencia de descripción cite el elemento
+  `<p>` completo, además de pedir el texto íntegro con repeticiones.
+- **Ejecución real de `m4-v11`:** con `qwen2.5:3b`, timeout de 600 s y una ficha local, terminó con
+  código 1 tras tres intentos. Qwen devolvió las etiquetas `<p>` dentro de `description.value`;
+  por eso no coincidió con el texto interior íntegro del párrafo. Los demás campos sí se
+  verificaron y la descripción quedó vacía, sin aceptar el HTML como valor.
+- **Ajuste `m4-v12`:** el prompt distingue explícitamente `description.value` (texto interior sin
+  etiquetas) de `description.evidence` (elemento `<p>` literal completo). La verificación ahora
+  también rechaza evidencia de descripción que no sea el párrafo completo. Se añadió una prueba
+  focalizada para esta condición.
+- **Ejecución real de `m4-v12`:** Qwen separó el HTML de la cita, pero volvió a truncar la
+  descripción a 390 de 1.017 caracteres desde la posición 376. Tras tres intentos, el campo se
+  rechazó y el comando terminó con código 1; los otros campos quedaron verificados.
+  Se ejecutó en PowerShell con `LLM_TIMEOUT=600`, `LLM_MODEL=qwen2.5:3b` y
+  `LLM_BASE_URL=http://127.0.0.1:11434`, mediante `uv run python -m src.llm_scraper --limit 1`.
+- **Verificado en código tras `m4-v12`:** `uv run pytest tests/test_llm_scraper.py -q` (36 passed);
+  `uv run pytest` (76 passed, 4 xfailed); `uv run ruff check .` y
+  `uv run ruff format --check .` aprobados; Pylance sin diagnósticos.
+- **Decisión de Dany:** autoriza el enfoque híbrido solo para `description`, manteniendo Ollama para
+  los demás campos. El cambio de contrato queda pendiente de revisión cruzada de José Luis.
+- **Ajuste `m4-v13`:** el modelo ya no recibe ni genera `description`. El código toma el párrafo
+  siguiente a `div#product_description`, conserva el `<p>` original como evidencia y registra
+  `extraction_method: html-structure` y cero intentos; la descripción ausente no se completa ni
+  provoca reintentos del modelo. La especificación, el diccionario y el README documentan la
+  excepción y la trazabilidad.
+- **Ejecución real de `m4-v13`:** en PowerShell se fijaron `LLM_TIMEOUT=600`,
+  `LLM_MODEL=qwen2.5:3b` y `LLM_BASE_URL=http://127.0.0.1:11434`, y se ejecutó
+  `uv run python -m src.llm_scraper --limit 1`. Resultado: 1 ficha, 0 fallos; una llamada LLM
+  para los campos restantes y enriquecimiento `ok`. Los 10 registros de evidencia quedaron
+  verificados. `description` tiene 1.017 caracteres, coincide con M3, y su evidencia es el `<p>`
+  completo literal del HTML; `extraction_method=html-structure`, `attempts=0`.
+- **Verificación automatizada de `m4-v13`:** `uv run pytest tests/test_llm_scraper.py -q`
+  (39 passed); `uv run pytest` (79 passed, 4 xfailed); `uv run ruff check .`,
+  `uv run ruff format --check .` y Pylance sin diagnósticos.
+- **Ajuste `m4-v14`:** los metadatos identifican explícitamente que `description` no proviene de
+  Ollama: método `html-structure`, modelo vacío, parámetros nulos y cero intentos. Se invalida la
+  caché anterior para regenerar las evidencias con el contrato actualizado.
+- **Estado:** `m4-v13` pasó en una ficha local de M2, no en el catálogo completo. La validación
+  focalizada y real de `m4-v14` queda pendiente; el cambio de contrato híbrido también requiere
+  revisión cruzada de José Luis antes de integrar.
