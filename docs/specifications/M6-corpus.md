@@ -74,6 +74,7 @@ tabla y los títulos de «Products you recently viewed».
 | `A.csv`, `B.csv`, `A50.csv`, `B50.csv`, `C50.csv` | `doc_id` (texto), `text` (texto, puede ser vacío) |
 | `metadata.csv` | `doc_id`, `book_id`, `title`, `category`, `source_url`, `scraped_at` (texto, como en M3), `in_sample` (`0` o `1`), `has_enrichment` (`0` o `1`) |
 | `report.csv` | Una fila por corpus, ver abajo |
+| `empty_text.csv` | `corpus`, `doc_id` (texto): una fila por cada documento con `text` vacío |
 
 CSV en UTF-8 con encabezado, escrito de forma atómica y ordenado por `doc_id`. La misma entrada
 produce los mismos bytes.
@@ -91,6 +92,16 @@ produce los mismos bytes.
 | `duplicate_doc_id`, `duplicate_text` | entero | Filas que sobran respecto a los valores distintos |
 | `chars_min`, `chars_median`, `chars_mean`, `chars_max` | número | Longitud en caracteres |
 | `words_min`, `words_median`, `words_mean`, `words_max` | número | Longitud en palabras separadas por espacios |
+
+### `empty_text.csv`
+
+Identifica los documentos vacíos que `report.csv` solo cuenta. `corpus` toma los valores de
+`report.csv` y las filas se ordenan en ese orden de corpus y después por `doc_id`. Un documento vacío
+en varios corpus tiene una fila por cada uno. Si no hay ninguno, el archivo lleva solo el encabezado.
+
+Un documento está vacío cuando su `text`, después de aplicar las reglas del texto, es la cadena vacía.
+Para cada corpus, sus filas en `empty_text.csv` son exactamente las que suma `empty_text` en
+`report.csv`. El documento no se elimina del corpus.
 
 ## Errores
 
@@ -144,6 +155,7 @@ Para A, `<body><h1>Test Book</h1><script>x()</script><td>£12.50</td></body>` pr
       ni marcadores de ausencia.
 - [ ] No se pierde ninguna fila, aunque falten la descripción o el enriquecimiento.
 - [ ] `report.csv` coincide con los valores calculados a mano sobre un ejemplo pequeño.
+- [ ] `empty_text.csv` lista cada `doc_id` con `text` vacío y coincide con `empty_text` de cada corpus.
 - [ ] Dos ejecuciones con las mismas entradas producen archivos idénticos.
 - [ ] Las pruebas pasan sin red ni Ollama.
 
@@ -152,8 +164,8 @@ Para A, `<body><h1>Test Book</h1><script>x()</script><td>£12.50</td></body>` pr
 Con *fixtures*: `script`, `style` y comentarios fuera de A; UPC, precio, URL y fecha completa
 eliminados; año suelto conservado; categoría `Default` omitida; adelanto repetido y `...more`; párrafo
 sin adelanto intacto; descripción y enriquecimiento ausentes; `doc_id` repetido; conjuntos de M2 y M3
-distintos; HTML alterado; muestra de 49; `prompt_version` antigua; informe calculado a mano; dos
-ejecuciones iguales. Antes de pedir revisión, contrastar a mano cinco fichas reales.
+distintos; documento con `text` vacío en B pero no en A, y ningún vacío; HTML alterado; muestra de
+49; `prompt_version` antigua; informe calculado a mano; dos ejecuciones iguales. Antes de pedir revisión, contrastar a mano cinco fichas reales.
 
 ## Por acordar
 

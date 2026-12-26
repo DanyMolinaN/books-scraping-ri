@@ -377,3 +377,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **No ejecutado:** no hay código ni pruebas de M6. No se contrastó con el enunciado, que no estaba
   disponible.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M6. Identificación de documentos con texto vacío
+- **Pedido:** que la especificación diga cuáles son los documentos con `text` vacío, no solo cuántos.
+- **Herramienta:** Claude.
+- **Propuesto:** `empty_text.csv` con `corpus` y `doc_id`. Solo especificación; no hay código.
+- **No verificado:** no se contrastó con el enunciado, que no estaba disponible.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
