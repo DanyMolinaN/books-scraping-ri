@@ -48,5 +48,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude.
 - **Verificado:** 8 pruebas sin red (fallaban antes de implementar), `ruff` y extracción de 5 fichas
   reales con SHA-256 coincidente: 5 extraídas, 0 fallos.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M3. Extractor clásico: casos de revisión de Dany
+- **Pedido:** añadir casos de revisión propios basados en la especificación y las pruebas existentes.
+- **Casos añadidos:** resolución de imagen contra `final_url` sin alterar `source_url`, reutilización
+  de una copia local aunque `html_path` apunte a una ubicación anterior y reseñas no numéricas vacías.
+- **Verificación:** `uv run pytest tests/test_classical_scraper.py -q`: 11 aprobadas;
+  `uv run pytest`: 28 aprobadas; `uv run ruff check .` y `uv run ruff format --check .`: aprobados.
 - **Resultado:** Dany integró el PR #7 el 2026-12-25. No dejó comentarios, casos de prueba propios ni una
   aprobación registrada en GitHub.
