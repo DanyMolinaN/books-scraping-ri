@@ -1,10 +1,14 @@
+import csv
+import hashlib
 import json
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
+from src import llm_scraper as m4
 from src.llm_scraper import (
     EnrichmentResponse,
     ExtractionResponse,
@@ -12,8 +16,19 @@ from src.llm_scraper import (
     OllamaUnavailableError,
     clean_html,
     normalize_fields,
+    run,
     verificar,
 )
+
+BOOK_HTML = """<!DOCTYPE html><html><head><title>omitido</title></head><body>
+<!-- comentario omitido --><script>script omitido</script><style>.x{}</style>
+<h1>Test Book</h1><a href="category.html">Poetry</a>
+<p>A &#39;fine&#39; book.</p>
+<p class="price_color">£12.50</p><p class="star-rating Three"></p>
+<p>In stock (4 available)</p><td>001234</td><td>0</td>
+<img src="../../media/book.jpg" alt="Portada"></body></html>""".encode()
+
+BASE_URL = "https://books.toscrape.com/catalogue/"
 
 
 def campos_factuales():
@@ -31,6 +46,79 @@ def campos_factuales():
             "image_url",
         )
     }
+
+
+def respuesta_extraccion(title="Test Book", title_evidence="<h1>Test Book</h1>"):
+    fields = {
+        "book_id": {"value": "001234", "evidence": "<td>001234</td>"},
+        "title": {"value": title, "evidence": title_evidence},
+        "category": {"value": "Poetry", "evidence": '<a href="category.html">Poetry</a>'},
+        "description": {
+            "value": "A 'fine' book.",
+            "evidence": "A &#39;fine&#39; book.",
+        },
+        "price": {"value": "£12.50", "evidence": '<p class="price_color">£12.50</p>'},
+        "rating": {"value": "Three", "evidence": "star-rating Three"},
+        "available_stock": {
+            "value": "(4 available)",
+            "evidence": "(4 available)",
+        },
+        "number_of_reviews": {"value": "0", "evidence": "<td>0</td>"},
+        "image_url": {
+            "value": "../../media/book.jpg",
+            "evidence": 'src="../../media/book.jpg"',
+        },
+    }
+    return ExtractionResponse.model_validate(fields)
+
+
+def error_esquema():
+    with pytest.raises(ValidationError) as error:
+        ExtractionResponse.model_validate({})
+    return error.value
+
+
+def crear_entrada(data_dir: Path, *doc_ids):
+    raw_dir = data_dir / "raw" / "books"
+    processed_dir = data_dir / "processed"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for doc_id in doc_ids:
+        path = raw_dir / f"{doc_id}.html"
+        path.write_bytes(BOOK_HTML)
+        rows.append(
+            {
+                "doc_id": doc_id,
+                "source_url": f"{BASE_URL}{doc_id}/index.html",
+                "final_url": f"{BASE_URL}{doc_id}/index.html",
+                "status": "ok",
+                "fetched_at": "2026-12-25T22:00:00+00:00",
+                "html_path": path.as_posix(),
+                "sha256": hashlib.sha256(BOOK_HTML).hexdigest(),
+            }
+        )
+    with open(processed_dir / "crawl_log.csv", "w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+class FakeClient:
+    def __init__(self, *responses, model="qwen2.5:3b"):
+        self.responses = list(responses)
+        self.model = model
+        self.timeout = 120
+        self.seed = 42
+        self.num_ctx = 8192
+        self.calls = []
+
+    def generate(self, prompt, response_model):
+        self.calls.append((prompt, response_model))
+        response = self.responses.pop(0)
+        if isinstance(response, BaseException):
+            raise response
+        return response
 
 
 class FakeHttpResponse:
@@ -243,3 +331,174 @@ def test_cliente_ollama_valida_json_con_pydantic(monkeypatch):
 
     with pytest.raises(ValidationError):
         cliente.generate("prompt", ExtractionResponse)
+
+
+def test_run_escribe_csv_evidencia_y_usa_html_limpiado(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = FakeClient(respuesta_extraccion())
+
+    total, errores = run(tmp_path, cliente)
+
+    assert (total, errores) == (1, [])
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        books = list(csv.DictReader(file))
+    assert books[0]["book_id"] == "001234"
+    assert books[0]["price"] == "12.50" and books[0]["currency"] == "GBP"
+    assert books[0]["image_url"] == "https://books.toscrape.com/media/book.jpg"
+    assert books[0]["scraped_at"] == "2026-12-25T22:00:00+00:00"
+
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert {item["field"] for item in evidence} == {
+        "book_id",
+        "title",
+        "category",
+        "description",
+        "price",
+        "currency",
+        "rating",
+        "available_stock",
+        "number_of_reviews",
+        "image_url",
+    }
+    assert all(item["verified"] for item in evidence)
+    prompt, model_type = cliente.calls[0]
+    assert model_type is ExtractionResponse
+    assert "<head>" not in prompt and "<script>" not in prompt
+    assert 'src="../../media/book.jpg"' in prompt
+
+
+def test_run_limita_fichas_y_reintenta_respuesta_invalida(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    invalida = error_esquema()
+    cliente = FakeClient(invalida, respuesta_extraccion())
+    esperas = []
+
+    total, errores = run(tmp_path, cliente, limit=1, sleep=esperas.append)
+
+    assert (total, errores) == (1, [])
+    assert len(cliente.calls) == 2
+    assert esperas == [1]
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert [row["doc_id"] for row in csv.DictReader(file)] == ["book-1"]
+
+
+def test_run_reintenta_evidencia_invalida_y_solo_guarda_la_valida(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = FakeClient(
+        respuesta_extraccion(title="Libro inventado", title_evidence="<h1>Test Book</h1>"),
+        respuesta_extraccion(),
+    )
+    esperas = []
+
+    total, errores = run(tmp_path, cliente, sleep=esperas.append)
+
+    assert (total, errores) == (1, [])
+    assert len(cliente.calls) == 2 and esperas == [1]
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    title = next(item for item in evidence if item["field"] == "title")
+    assert title["source_value"] == "Test Book"
+    assert title["attempts"] == 2 and title["verified"]
+
+
+def test_run_agota_tres_intentos_y_continua_con_la_siguiente_ficha(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(error_esquema(), error_esquema(), error_esquema(), respuesta_extraccion())
+    esperas = []
+
+    total, errores = run(tmp_path, cliente, sleep=esperas.append)
+
+    assert total == 1
+    assert [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert esperas == [1, 2]
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    failed = [item for item in evidence if item["doc_id"] == "book-1"]
+    assert all(item["status"] == "error" and item["attempts"] == 3 for item in failed)
+
+
+def test_run_tras_agotar_evidencia_invalida_vacia_solo_el_campo_no_verificado(
+    tmp_path,
+):
+    crear_entrada(tmp_path, "book-1")
+    invalida = respuesta_extraccion(title="Libro inventado", title_evidence="<h1>Test Book</h1>")
+    cliente = FakeClient(invalida, invalida, invalida)
+
+    total, errores = run(tmp_path, cliente, sleep=lambda _: None)
+
+    assert total == 1
+    assert [doc_id for doc_id, _ in errores] == ["book-1"]
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        book = next(csv.DictReader(file))
+    assert book["title"] == "" and book["book_id"] == "001234"
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    title = next(item for item in evidence if item["field"] == "title")
+    book_id = next(item for item in evidence if item["field"] == "book_id")
+    assert title["status"] == "error" and not title["verified"]
+    assert book_id["status"] == "ok" and book_id["verified"]
+    assert title["attempts"] == book_id["attempts"] == 3
+
+
+def test_run_reanuda_sin_llamar_ollama_si_hash_modelo_y_prompt_coinciden(tmp_path, monkeypatch):
+    crear_entrada(tmp_path, "book-1")
+    primero = FakeClient(respuesta_extraccion())
+    assert run(tmp_path, primero) == (1, [])
+
+    reanudacion = FakeClient()
+    assert run(tmp_path, reanudacion) == (1, [])
+    assert reanudacion.calls == []
+
+    modelo_nuevo = FakeClient(respuesta_extraccion(), model="otro-modelo")
+    assert run(tmp_path, modelo_nuevo) == (1, [])
+    assert len(modelo_nuevo.calls) == 1
+
+    version_nueva = FakeClient(respuesta_extraccion(), model="otro-modelo")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v2")
+    assert run(tmp_path, version_nueva) == (1, [])
+    assert len(version_nueva.calls) == 1
+
+
+def test_run_no_reutiliza_si_cambia_el_hash(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    primero = FakeClient(respuesta_extraccion())
+    run(tmp_path, primero)
+    new_html = BOOK_HTML + b" "
+    (tmp_path / "raw" / "books" / "book-1.html").write_bytes(new_html)
+    log_path = tmp_path / "processed" / "crawl_log.csv"
+    with open(log_path, encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    rows[0]["sha256"] = hashlib.sha256(new_html).hexdigest()
+    with open(log_path, "w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    segundo = FakeClient(respuesta_extraccion())
+
+    assert run(tmp_path, segundo) == (1, [])
+    assert len(segundo.calls) == 1
+
+
+def test_run_detiene_si_ollama_no_responde(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = FakeClient(OllamaUnavailableError("Ollama no respondió"))
+
+    with pytest.raises(OllamaUnavailableError):
+        run(tmp_path, cliente)

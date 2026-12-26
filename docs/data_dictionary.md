@@ -42,6 +42,8 @@ presencia literal de la evidencia y del valor de origen en el fragmento.
 | `model`, `prompt_version` | texto | Modelo local y versión del prompt |
 | `attempts` | entero | Intentos empleados |
 | `temperature`, `seed`, `num_ctx`, `timeout` | número | Parámetros de generación y solicitud |
+| `input_sha256` | texto | Hash del HTML original, usado para validar la reanudación |
+| `status`, `error` | texto | Estado de extracción y motivo cuando el campo no se verificó |
 
 ## `books_enriched.jsonl`
 

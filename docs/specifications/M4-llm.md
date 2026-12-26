@@ -21,7 +21,7 @@ M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 | Archivo | Contenido |
 |---|---|
 | `books_llm.csv` | Mismo esquema y orden que `books_classical.csv` |
-| `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `verified`, `model`, `prompt_version`, `attempts` |
+| `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `verified`, `model`, `prompt_version`, `attempts`, `input_sha256`, `status`, `error` |
 | `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version` |
 
 `llm_evidence.jsonl` también registra `temperature`, `seed` y `num_ctx` para reproducir la

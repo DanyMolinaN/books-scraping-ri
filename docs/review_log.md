@@ -71,3 +71,15 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Acuerdo de Dany y José Luis:** usar `qwen2.5:3b` local; timeout de 120 s; máximo 3 intentos con
   esperas de 1 y 2 s; evidencia inválida deja el campo vacío; inferencias separadas para M6.
 - **Implementación:** `pydantic==2.14.4` añadido y baseline verificado; modelo aún no ejecutado.
+
+### M4. Extractor LLM: ejecución, reintentos y reanudación
+- **Pedido a la IA:** implementar `--limit`, extracción desde el HTML local, reintentos limitados y
+  reanudación por hash, modelo y versión de prompt.
+- **Herramienta:** Copilot SDK en VS Code.
+- **Implementado:** CLI M4, CSV factual con el contrato de M3, evidencia JSONL con metadatos de
+  ejecución, validación contra el HTML original y persistencia atómica. Los campos con evidencia
+  válida se conservan; los que fallan quedan vacíos. Ollama se simula en las pruebas.
+- **Verificado:** 25 pruebas M4 focalizadas; suite completa `uv run pytest`: 65 aprobadas y 4
+  `xfail`; `uv run ruff check .` y `uv run ruff format --check .`: aprobados.
+- **No ejecutado:** inferencia real con Ollama; las pruebas no usan red ni descargan modelos.
+- **Revisión humana:** pendiente.
