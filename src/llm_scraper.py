@@ -711,6 +711,8 @@ def run(
         except UnicodeDecodeError as error:
             failures.append((doc_id, f"HTML no válido en UTF-8: {error}"))
             continue
+        print(f"[{target_rows.index(row) + 1}/{len(target_rows)}] {doc_id}", flush=True)
+        started = time.monotonic()
         prompt = _prompt(doc_id, row["final_url"], original_html)
         extraction = None
         normalized: dict[str, str] = {}
@@ -791,8 +793,10 @@ def run(
                     sleep(RETRY_DELAYS[attempts - 1])
             except OllamaUnavailableError:
                 persist_partial()
+                print(f"Detenido en {doc_id}, intento {attempts}", flush=True)
                 raise
 
+        print(f"    {time.monotonic() - started:.0f} s, intentos: {attempts}", flush=True)
         status = "ok" if extraction is not None and not reason else "error"
         evidence_by_doc[doc_id] = _evidence_rows(
             row,
