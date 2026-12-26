@@ -3,7 +3,7 @@
 | Módulo | Issue | PR | Revisión | Pruebas | Commit | Responsable |
 |---|---|---|---|---|---|---|
 | M1. Crawler | #2 | #3, #4 | Aprobado por Dany (integró el #4) | `tests/test_crawler.py` | `1a03500` | José Luis |
-| M2. Downloader | | #9 | Revisado por José Luis tras integrarse: cambios solicitados (#10) | `tests/test_downloader.py`: 10 pruebas | | Dany Molina |
+| M2. Downloader | | #9 | Revisado por José Luis tras integrarse: cambios solicitados (#10), corregidos y verificados por José Luis | `tests/test_downloader.py`: 10 pruebas | | Dany Molina |
 | M3. Extractor clásico | #6 | #7 | Integrado por Dany, sin *review* registrada | `tests/test_classical_scraper.py` | `3f16e49` | José Luis |
 
 ## Uso de IA fuera de los módulos
