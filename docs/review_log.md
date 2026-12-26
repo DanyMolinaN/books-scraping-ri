@@ -258,3 +258,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Problemas reproducidos:** las fichas con un campo fallido se reenviaban en cada reanudación y un
   libro sin descripción contaba como error.
 - **Verificado:** pruebas simuladas y `ruff`. No se ejecutó un modelo real.
+
+### M4. Prueba real de 5 fichas (`m4-v15`, 2026-12-26)
+- **Ejecutó:** Dany, con `qwen2.5:3b` y `--limit 5`: 5 extraídas y 0 fallos.
+- **Revisado en las salidas subidas (Claude):** 50 líneas de evidencia en `ok` (45 del modelo y 5
+  descripciones sin LLM) y 5 enriquecimientos en `ok`.
+- **Observado:** el enriquecimiento mezcla español e inglés y algunos públicos son poco útiles.
+- **Pendiente:** comparar las 5 fichas con M3, revisión de José Luis y corrida completa.
