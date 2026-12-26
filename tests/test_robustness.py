@@ -1,4 +1,5 @@
 import hashlib
+import shutil
 from pathlib import Path
 
 import pytest
@@ -74,11 +75,13 @@ def test_compare_calcula_la_diferencia():
 def test_robustez_de_principio_a_fin(tmp_path):
     _datos(tmp_path, ["d1"])
     prepare(tmp_path, seed=42)
-    for carpeta in ("muestra", "variantes"):
-        run_classical(tmp_path / carpeta)
-        salida = tmp_path / carpeta / "processed"
+    # Como en un clon limpio: data/muestra no se versiona.
+    shutil.rmtree(tmp_path / "muestra")
+    for carpeta in (tmp_path, tmp_path / "variantes"):
+        run_classical(carpeta)
+        salida = carpeta / "processed"
         atomic_write(salida / "books_llm.csv", (salida / "books_classical.csv").read_bytes())
-    gold = read_csv(tmp_path / "muestra" / "processed" / "books_classical.csv")
+    gold = read_csv(tmp_path / "processed" / "books_classical.csv")
     atomic_write(
         tmp_path / "gold_standard" / "gold_extraction.csv",
         csv_bytes(gold, ["doc_id", *CAMPOS]),

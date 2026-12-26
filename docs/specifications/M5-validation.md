@@ -65,7 +65,8 @@ invertidas; título envuelto en un `div`; un aviso sin datos al inicio del `body
 
 Flujo: `--preparar` crea `data/muestra/` (50 originales, regenerable) y `data/variantes/` (10
 modificadas, se versiona). M3 y M4 se ejecutan sobre ambas con `--data-dir`, sin cambiar su código.
-`--salidas data/muestra/processed` calcula las métricas y `--robustez` escribe
+Las métricas y `--robustez` leen las salidas originales de `data/processed`, que se versiona, así que
+funcionan en un clon limpio; `--salidas` permite indicar otra carpeta. `--robustez` escribe
 `data/processed/robustness.csv`.
 
 ## Salidas y entregables
