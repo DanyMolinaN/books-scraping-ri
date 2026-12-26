@@ -77,6 +77,10 @@ def respuesta_extraccion(title="Test Book", title_evidence="<h1>Test Book</h1>")
     return ExtractionResponse.model_validate(fields)
 
 
+def inferencia(valor, cita):
+    return {"value": valor, "evidence": cita}
+
+
 def error_esquema():
     with pytest.raises(ValidationError) as error:
         ExtractionResponse.model_validate({})
@@ -195,14 +199,15 @@ def test_esquema_ollama_no_solicita_description():
 def test_enriquecimiento_ausente_se_representa_con_listas_vacias():
     resultado = EnrichmentResponse.model_validate({})
 
-    assert resultado.topics == []
+    assert resultado.main_topic is None
+    assert resultado.secondary_topics == []
     assert resultado.keywords == []
     assert resultado.audience == []
 
 
 def test_rechaza_elementos_no_textuales_en_el_enriquecimiento():
     with pytest.raises(ValidationError):
-        EnrichmentResponse.model_validate({"topics": ["Poetry", 7]})
+        EnrichmentResponse.model_validate({"keywords": [{"value": 7, "evidence": "Poetry"}]})
 
 
 def test_limpia_secciones_sin_reserializar_ni_perder_atributos():
@@ -761,7 +766,12 @@ def test_run_preserva_salidas_previas_si_ollama_falla_antes_de_procesar(tmp_path
 
 def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
     crear_entrada(tmp_path, "book-1")
-    enrichment = EnrichmentResponse(topics=["Poetry"], keywords=["friendship"], audience=["Adults"])
+    enrichment = EnrichmentResponse(
+        main_topic=inferencia("Poetry", "book"),
+        secondary_topics=[inferencia("Quality", "fine")],
+        keywords=[inferencia("friendship", "A 'fine' book")],
+        audience=[inferencia("Adults", "book")],
+    )
     cliente = FakeClient(respuesta_extraccion(), enrichment)
 
     assert run(tmp_path, cliente) == (1, [])
@@ -769,7 +779,8 @@ def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
     output = tmp_path / "processed" / "books_enriched.jsonl"
     enriched = json.loads(output.read_text(encoding="utf-8"))
     assert enriched["doc_id"] == "book-1"
-    assert enriched["topics"] == ["Poetry"]
+    assert enriched["main_topic"] == "Poetry"
+    assert enriched["secondary_topics"] == ["Quality"]
     assert enriched["keywords"] == ["friendship"]
     assert enriched["audience"] == ["Adults"]
     assert enriched["status"] == "ok" and enriched["attempts"] == 1
@@ -789,14 +800,14 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     cliente = FakeClient(
         respuesta_extraccion(),
         error_esquema(),
-        EnrichmentResponse(topics=["Poetry"]),
+        EnrichmentResponse(main_topic=inferencia("Poetry", "book")),
     )
 
     assert run(tmp_path, cliente, sleep=esperas.append) == (1, [])
     assert esperas == [1]
     enriched_path = tmp_path / "processed" / "books_enriched.jsonl"
     enriched = json.loads(enriched_path.read_text(encoding="utf-8"))
-    assert enriched["topics"] == ["Poetry"] and enriched["attempts"] == 2
+    assert enriched["main_topic"] == "Poetry" and enriched["attempts"] == 2
 
     cached = FakeClient()
     assert run(tmp_path, cached) == (1, [])
@@ -811,7 +822,7 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     assert llamadas_de_tipo(different_model, EnrichmentResponse) == 1
 
     new_enrichment_prompt = FakeClient(EnrichmentResponse(), model="otro-modelo")
-    monkeypatch.setattr(m4, "ENRICHMENT_PROMPT_VERSION", "m4-enrichment-v2")
+    monkeypatch.setattr(m4, "ENRICHMENT_PROMPT_VERSION", "m4-enrichment-distinta")
     assert run(tmp_path, new_enrichment_prompt) == (1, [])
     assert llamadas_de_tipo(new_enrichment_prompt, ExtractionResponse) == 0
     assert llamadas_de_tipo(new_enrichment_prompt, EnrichmentResponse) == 1
@@ -1091,3 +1102,47 @@ def test_el_cliente_lee_los_tokens_de_ollama(monkeypatch):
     cliente.generate("x", OllamaExtractionResponse)
 
     assert cliente.last_usage == {"prompt_tokens": 1234, "output_tokens": 56}
+
+
+def test_descarta_las_inferencias_sin_cita_del_titulo_o_la_descripcion(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    respuesta = EnrichmentResponse(
+        main_topic=inferencia("Romance", "a love story"),
+        secondary_topics=[inferencia("Poetry", "Poetry")],  # la categoría no es base
+        keywords=[inferencia("test", "Test Book"), inferencia("parcial", "oo")],
+    )
+
+    run(tmp_path, FakeClient(respuesta_extraccion(), respuesta))
+
+    salida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert salida["main_topic"] is None and salida["secondary_topics"] == []
+    assert salida["keywords"] == ["test"] and salida["audience"] == []
+    assert [(e["field"], e["source"], e["verified"]) for e in salida["evidence"]] == [
+        ("main_topic", "", False),
+        ("secondary_topics", "", False),
+        ("keywords", "title", True),
+        ("keywords", "", False),
+    ]
+
+
+def test_limita_cada_lista_y_no_repite_la_tematica_principal(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    respuesta = EnrichmentResponse(
+        main_topic=inferencia("A", "book"),
+        secondary_topics=[inferencia("A", "book"), inferencia("B", "book")],
+        keywords=[inferencia(f"k{i}", "book") for i in range(8)],
+    )
+
+    run(tmp_path, FakeClient(respuesta_extraccion(), respuesta))
+
+    salida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert salida["secondary_topics"] == ["B"]
+    assert salida["keywords"] == [f"k{i}" for i in range(m4.MAX_INFERENCES)]
+
+
+def test_el_prompt_de_enriquecimiento_solo_usa_titulo_y_descripcion():
+    prompt = m4._enrichment_prompt(
+        {"title": "Titulo", "description": "Texto", "category": "Categoria-X"}
+    )
+
+    assert "Titulo" in prompt and "Texto" in prompt and "Categoria-X" not in prompt

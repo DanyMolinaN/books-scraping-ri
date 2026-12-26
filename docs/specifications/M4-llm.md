@@ -24,7 +24,7 @@ M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 |---|---|
 | `books_llm.csv` | Mismo esquema y orden que `books_classical.csv` |
 | `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `candidate_evidence`, `extraction_method`, `verified`, `model`, `prompt_version`, `cleaning_version`, `attempts`, `input_sha256`, `status`, `error` |
-| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version`, `input_sha256`, `status`, `attempts` |
+| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `main_topic`, `secondary_topics`, `keywords`, `audience`, `evidence`, `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version`, `input_sha256`, `status`, `attempts` |
 
 `llm_evidence.jsonl` también registra `temperature`, `seed` y `num_ctx` para reproducir la
 configuración del modelo en los campos de Ollama; para la descripción determinista, los parámetros
@@ -139,6 +139,19 @@ La validación se hace contra el HTML original, aunque se haya preparado una ver
 el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
 medirá ese tipo de error.
 
+## Enriquecimiento (`m4-enrichment-v2`)
+
+- Base: solo `title` y `description` verificados. Una ficha fallida no se enriquece.
+- El modelo propone `main_topic`, `secondary_topics`, `keywords` y `audience`, y cada elemento trae
+  `value` y `evidence`.
+- El código publica un valor solo si su cita aparece, como palabras completas y con al menos tres
+  caracteres, en el título o la descripción (sin distinguir mayúsculas ni espacios repetidos).
+- `evidence` guarda todo lo propuesto: `field`, `value`, `evidence`, `source` (`title`,
+  `description` o vacío) y `verified`.
+- Sin sustento, `main_topic` es nulo y las listas quedan vacías. Máximo cinco por lista.
+- La comprobación demuestra que la cita existe, no que sustente la inferencia: eso se revisa a mano.
+- **Por acordar:** idioma de los valores. El prompt no lo fija todavía.
+
 ## Comportamiento
 
 - Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
@@ -173,7 +186,7 @@ prompt diferente.
 
 - Dany y José Luis acordaron usar Ollama local y mantener las inferencias separadas para M6.
 - Modelo inicial: `qwen2.5:3b`; timeout 120 s; máximo 3 intentos con esperas de 1 y 2 s.
-- Un campo sin evidencia verificada queda vacío. `topics`, `keywords` y `audience` se guardan en
+- Un campo sin evidencia verificada queda vacío. Las inferencias se guardan en
   `books_enriched.jsonl` y no se mezclan con los hechos de M3.
 - Pydantic se fija a la versión declarada en `pyproject.toml`.
 

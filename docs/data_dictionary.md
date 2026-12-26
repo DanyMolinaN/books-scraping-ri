@@ -64,7 +64,9 @@ Una línea JSON por ficha con datos inferidos, separados de los hechos de `books
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `doc_id` | texto | Identificador de la ficha |
-| `topics`, `keywords`, `audience` | lista de textos | Temas, palabras clave y público lector inferidos |
+| `main_topic` | texto o nulo | Temática principal inferida; nula sin sustento |
+| `secondary_topics`, `keywords`, `audience` | lista de textos | Temáticas secundarias, palabras clave y público lector inferidos; máximo cinco |
+| `evidence` | lista de objetos | Todo lo propuesto: `field`, `value`, `evidence` (cita), `source` (`title`, `description` o vacío) y `verified` |
 | `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version` | texto | Modelo y versiones de los prompts y limpieza factual |
 | `input_sha256` | texto | Hash del HTML original para reanudar |
 | `attempts` | entero | Intentos empleados |

@@ -21,12 +21,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, c
 from src.common import atomic_write, csv_bytes, read_csv
 
 PROMPT_VERSION = "m4-v16"  # también cambia si cambia la verificación
-ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
+ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v2"  # también cambia si cambia la verificación
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
 MAX_ATTEMPTS = 3
 # Tope de la respuesta: evita que el modelo genere sin fin hasta agotar el timeout.
 MAX_OUTPUT_TOKENS = 2048
+MAX_INFERENCES = 5  # por lista
 RETRY_DELAYS = (1, 2)
 CSV_FIELDS = [
     "doc_id",
@@ -221,14 +222,28 @@ class ExtractionResponse(OllamaExtractionResponse):
     description: FieldEvidence
 
 
-class EnrichmentResponse(BaseModel):
-    """Inferencias que se guardan aparte de los hechos extraídos."""
+class Inference(BaseModel):
+    """Valor inferido y cita del título o de la descripción que lo sustenta."""
 
     model_config = ConfigDict(extra="forbid")
 
-    topics: list[StrictStr] = Field(default_factory=list)
-    keywords: list[StrictStr] = Field(default_factory=list)
-    audience: list[StrictStr] = Field(default_factory=list)
+    value: StrictStr
+    evidence: StrictStr
+
+
+class EnrichmentResponse(BaseModel):
+    """Inferencias que se guardan aparte de los hechos extraídos."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        # Obligatorias en el esquema para que el modelo no las omita.
+        json_schema_extra={"required": ["main_topic", "secondary_topics", "keywords", "audience"]},
+    )
+
+    main_topic: Inference | None = None
+    secondary_topics: list[Inference] = Field(default_factory=list)
+    keywords: list[Inference] = Field(default_factory=list)
+    audience: list[Inference] = Field(default_factory=list)
 
 
 class OllamaUnavailableError(RuntimeError):
@@ -606,13 +621,65 @@ def _write_outputs(
 
 
 def _enrichment_prompt(record: dict[str, str]) -> str:
-    factual_fields = {field: record[field] for field in ("title", "category", "description")}
+    base = {field: record[field] for field in ("title", "description")}
     return (
-        "Propón temas, palabras clave y público lector como inferencias, sin modificar "
-        "ni repetir los hechos. Usa únicamente la información factual verificada siguiente; "
-        "si no alcanza, devuelve listas vacías.\n"
-        f"Datos factuales: {json.dumps(factual_fields, ensure_ascii=False)}"
+        "Propón la temática principal, hasta cinco temáticas secundarias, hasta cinco palabras "
+        "clave y hasta cinco públicos lectores como inferencias sobre el libro. Usa únicamente "
+        "el título y la descripción siguientes. Cada elemento lleva value y evidence, y evidence "
+        "es una cita literal y corta del título o de la descripción que lo sustenta. Si no hay "
+        "sustento, main_topic es null y las listas quedan vacías.\n"
+        f"Datos del libro: {json.dumps(base, ensure_ascii=False)}"
     )
+
+
+def _fold(text: str) -> str:
+    return " ".join(_norm(text).split()).casefold()
+
+
+def _quote_source(quote: str, record: dict[str, str]) -> str:
+    """Campo que contiene la cita como palabras completas, o cadena vacía."""
+    quote = _fold(quote)
+    if len(quote) < 3:
+        return ""
+    pattern = rf"(?<!\w){re.escape(quote)}(?!\w)"
+    for field in ("title", "description"):
+        if re.search(pattern, _fold(record[field])):
+            return field
+    return ""
+
+
+def _verified_inferences(response: EnrichmentResponse, record: dict[str, str]) -> dict:
+    """Publica solo lo que cita el texto; todo lo propuesto queda en evidence."""
+    checked: list[dict] = []
+
+    def accept(kind: str, items: list[Inference]) -> list[str]:
+        values: list[str] = []
+        for item in items:
+            value = item.value.strip()
+            source = _quote_source(item.evidence, record)
+            verified = bool(value and source)
+            checked.append(
+                {
+                    "field": kind,
+                    "value": value,
+                    "evidence": item.evidence,
+                    "source": source,
+                    "verified": verified,
+                }
+            )
+            if verified and value not in values and len(values) < MAX_INFERENCES:
+                values.append(value)
+        return values
+
+    main = accept("main_topic", [response.main_topic] if response.main_topic else [])
+    secondary = accept("secondary_topics", response.secondary_topics)
+    return {
+        "main_topic": main[0] if main else None,
+        "secondary_topics": [topic for topic in secondary if topic not in main],
+        "keywords": accept("keywords", response.keywords),
+        "audience": accept("audience", response.audience),
+        "evidence": checked,
+    }
 
 
 def _cached_enrichment(item: dict, doc_id: str, input_sha256: str, model: str) -> bool:
@@ -629,6 +696,7 @@ def _cached_enrichment(item: dict, doc_id: str, input_sha256: str, model: str) -
 
 def _enrichment_record(
     row: dict[str, str],
+    book: dict[str, str],
     response: EnrichmentResponse | None,
     client: ExtractionClient,
     input_sha256: str,
@@ -636,12 +704,9 @@ def _enrichment_record(
     status: str,
     error: str = "",
 ) -> dict:
-    result = response or EnrichmentResponse()
     return {
         "doc_id": row["doc_id"],
-        "topics": result.topics,
-        "keywords": result.keywords,
-        "audience": result.audience,
+        **_verified_inferences(response or EnrichmentResponse(), book),
         "model": client.model,
         "prompt_version": ENRICHMENT_PROMPT_VERSION,
         "extraction_prompt_version": PROMPT_VERSION,
@@ -916,6 +981,7 @@ def run(
         status = "ok" if response is not None and not reason else "error"
         enriched_by_doc[doc_id] = _enrichment_record(
             row,
+            records[doc_id],
             response,
             client,
             input_sha256,

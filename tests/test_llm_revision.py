@@ -52,7 +52,6 @@ def test_un_timeout_no_se_trata_como_ollama_apagado(monkeypatch):
     assert not isinstance(error.value, OllamaUnavailableError)
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: el enriquecimiento guarda evidencias")
 def test_el_enriquecimiento_guarda_evidencias(tmp_path):
     crear_entrada(tmp_path, "d1")
 
