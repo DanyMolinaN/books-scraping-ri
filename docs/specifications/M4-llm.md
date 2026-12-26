@@ -141,13 +141,13 @@ medirá ese tipo de error.
 
 ## Criterios de aceptación
 
-- [ ] Las columnas de `books_llm.csv` coinciden con el contrato del README y M3.
-- [ ] Ningún valor extraído del modelo carece de evidencia verificada.
-- [ ] La comprobación decodifica entidades HTML antes de buscar el fragmento.
-- [ ] El enriquecimiento se guarda únicamente en `books_enriched.jsonl`.
-- [ ] Las pruebas simulan Ollama, Pydantic y sus respuestas; no abren conexiones externas.
-- [ ] La limpieza del HTML, si existe, está documentada y preserva los atributos requeridos.
-- [ ] Se registra el modelo, semilla, temperatura, `num_ctx` y timeout.
+- [x] Las columnas de `books_llm.csv` coinciden con el contrato del README y M3.
+- [x] Ningún valor extraído del modelo carece de evidencia verificada.
+- [x] La comprobación decodifica entidades HTML antes de buscar el fragmento.
+- [x] El enriquecimiento se guarda únicamente en `books_enriched.jsonl`.
+- [x] Las pruebas simulan Ollama, Pydantic y sus respuestas; no abren conexiones externas.
+- [x] La limpieza del HTML, si existe, está documentada y preserva los atributos requeridos.
+- [x] Se registra el modelo, semilla, temperatura, `num_ctx` y timeout.
 
 ## Casos de prueba previstos
 

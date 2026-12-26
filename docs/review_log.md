@@ -276,3 +276,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   el modelo en GPU.
 - **Corregido (Claude):** al reanudar se perdía la evidencia de `description`; se limita la respuesta
   con `num_predict`. La causa del timeout (generación sin fin) es una hipótesis por confirmar.
+
+### M4. Resultado final de la prueba de 5 fichas (`m4-v16`)
+- **Ejecutó:** Dany, con `qwen2.5:3b`: 5 extraídas y 1 fallo.
+- **Revisado en las salidas subidas (Claude):** 4 fichas coinciden con M3 en todos los campos. En
+  `098db6c284fd1cae`, `image_url` queda vacío tras 3 intentos (49 evidencias `ok`, 1 `error`).
+  Enriquecimiento: 5 `ok`. Pasan 94 pruebas y `ruff`.
+- **Timeout:** con `num_predict` la corrida terminó; la causa sigue sin confirmarse.
+- **Pendiente:** revisión de José Luis (PR #16), acuerdos sobre `description` e idioma del
+  enriquecimiento, gold standard y corrida completa. Las 5 fichas quedan fuera de la muestra de 50.
