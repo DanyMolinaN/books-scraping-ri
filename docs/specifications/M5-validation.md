@@ -81,6 +81,20 @@ del LLM sale de `data/processed/latencia_llm.csv`, transcrita de la terminal: so
 (las demás se perdieron al cerrar el editor) y excluye el enriquecimiento. En M3 se mide al generar el
 informe.
 
+## Muestra y limitaciones
+
+- La muestra se sorteó con la semilla 42 sobre `urls.csv` ordenado por `doc_id`, sin las 5 fichas de
+  desarrollo y sin estratificar.
+- Según la salida de M3, cubre 25 categorías y ninguna ficha tiene campos vacíos, así que los datos
+  ausentes y los valores inventados casi no se ponen a prueba.
+- El gold se anota después de haber ajustado M4 y de ejecutar M3 y M4 sobre la muestra, aunque el
+  enunciado lo pide antes. Se anota sin mirar esas salidas y los extractores no se cambian después de
+  ver las métricas.
+- En M4, `description` sale del HTML sin usar el LLM: ese campo no compara los dos métodos.
+- La latencia del LLM cubre 20 de las 50 fichas.
+
+Las notas de anotación van en `data/gold_standard/annotation_notes.md`.
+
 ## Errores
 
 Si falta un archivo, una columna, hay un `doc_id` repetido o una fila del gold no tiene `book_id` ni
