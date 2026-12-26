@@ -1,0 +1,37 @@
+import pytest
+
+from src.common import atomic_write, csv_bytes
+from src.report import build
+from src.validation import CAMPOS
+
+VACIO = dict.fromkeys(CAMPOS, "")
+
+
+def _escribir(ruta, filas):
+    atomic_write(ruta, csv_bytes(filas, ["doc_id", *CAMPOS]))
+
+
+def _datos(tmp_path):
+    bueno = {"doc_id": "d1", **VACIO, "title": "A", "price": "10.00"}
+    _escribir(tmp_path / "gold_standard" / "sample_50.csv", [bueno])
+    _escribir(tmp_path / "gold_standard" / "gold_extraction.csv", [bueno])
+    _escribir(tmp_path / "processed" / "books_classical.csv", [bueno])
+    _escribir(tmp_path / "processed" / "books_llm.csv", [{**bueno, "price": ""}])
+    atomic_write(tmp_path / "processed" / "latencia_llm.csv", b"doc_id,seconds\nd1,150\n")
+
+
+def test_informe_resume_metricas_y_errores(tmp_path):
+    _datos(tmp_path)
+
+    informe = build(tmp_path)
+
+    assert "| Exactitud global | 100.0% | 90.0% |" in informe
+    assert "| LLM | d1 | price | omitted | 10.00 |" in informe
+    assert "150.000 (1 fichas)" in informe
+    assert "xychart-beta" in informe
+    assert "--robustez" in informe
+
+
+def test_informe_exige_el_gold(tmp_path):
+    with pytest.raises(ValueError):
+        build(tmp_path)

@@ -75,6 +75,11 @@ modificadas, se versiona). M3 y M4 se ejecutan sobre ambas con `--data-dir`, sin
   HTML (en el notebook).
 - Copias modificadas y comparación de robustez.
 
+`python -m src.report` genera `docs/reports/M5-resultados.md` (tablas, gráficos y errores). La latencia
+del LLM sale de `data/processed/latencia_llm.csv`, transcrita de la terminal: solo 20 de las 50 fichas
+(las demás se perdieron al cerrar el editor) y excluye el enriquecimiento. En M3 se mide al generar el
+informe.
+
 ## Errores
 
 Si falta un archivo, una columna o hay un `doc_id` repetido, M5 se detiene con un mensaje claro.

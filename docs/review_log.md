@@ -321,3 +321,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Resultado:** `_locate_literal` encadenaba varios `\s*` y el retroceso de la regex crecía sin control.
   Se unen en uno; el patrón acepta los mismos textos, así que no cambia los resultados.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M5. Validación: informe
+- **Pedido:** informe con tablas, gráficos y errores.
+- **Herramienta:** Claude.
+- **Verificado:** prueba con datos sintéticos. No se ejecutó con el gold standard real. Las latencias
+  del LLM son una transcripción parcial (20 de 50) de la terminal.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
