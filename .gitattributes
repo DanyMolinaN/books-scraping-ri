@@ -1,0 +1,2 @@
+# El SHA-256 de crawl_log.csv exige que Git no cambie los finales de línea.
+data/variantes/raw/** -text
