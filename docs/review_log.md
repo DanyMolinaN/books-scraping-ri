@@ -292,3 +292,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Resultado:** propuesta de especificación a partir del README y de las especificaciones de M3 y M4;
   contrastada después con el §11 del enunciado; la primera versión proponía precisión, recall y F1, que no eran lo pedido.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: métricas de extracción
+- **Pedido:** continuar M5 según el enunciado.
+- **Herramienta:** Claude.
+- **Implementado:** comparación y métricas por campo y globales. Faltan evidencias, latencia, costo,
+  robustez y gráficos.
+- **Verificado:** `tests/test_validation.py` con un ejemplo calculado a mano, sin red. No se ejecutó con
+  un gold standard real.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
