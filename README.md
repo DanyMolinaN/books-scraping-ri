@@ -109,6 +109,9 @@ uv run pytest
 
 ## Ejecución
 
+Configura Ollama en `.env` a partir de `.env.example`. `LLM_TIMEOUT` es opcional y vale 120
+segundos por defecto; en CPU puede necesitar un valor mayor según el modelo.
+
 ```bash
 uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
 uv run python -m src.classical_scraper  # M3: books_classical.csv (requiere la salida de M2)
@@ -131,4 +134,4 @@ notebooks/           experimentos y resultados
 ## Pendiente de acordar
 
 - Cómo entregar el HTML original: `data/raw/` está en `.gitignore` y la entrega pide los HTML o una copia común con manifiesto y hashes.
-- LLM a usar en M4 (local con Ollama o servicio autorizado) y modelo de embeddings de M7.
+- Modelo de embeddings para M7.

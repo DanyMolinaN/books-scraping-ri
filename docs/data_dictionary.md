@@ -37,13 +37,14 @@ presencia literal de la evidencia y del valor de origen en el fragmento.
 |---|---|---|
 | `doc_id` | texto | Identificador de la ficha |
 | `field` | texto | Campo factual extraído |
-| `source_value`, `value`, `evidence` | texto | Valor original, valor normalizado y fragmento de soporte |
+| `source_value`, `evidence` | texto | Candidato original y fragmento citado, también cuando no se verifica |
+| `value` | texto | Valor normalizado; queda vacío si la evidencia no se verifica |
 | `verified` | booleano | Resultado de la comprobación por código |
 | `model`, `prompt_version` | texto | Modelo local y versión del prompt |
 | `attempts` | entero | Intentos empleados |
 | `temperature`, `seed`, `num_ctx`, `timeout` | número | Parámetros de generación y solicitud |
 | `input_sha256` | texto | Hash del HTML original, usado para validar la reanudación |
-| `status`, `error` | texto | Estado de extracción y motivo cuando el campo no se verificó |
+| `status`, `error` | texto | Estado y razón específica de rechazo de la evidencia del campo |
 
 ## `books_enriched.jsonl`
 

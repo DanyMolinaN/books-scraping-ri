@@ -95,3 +95,67 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `uv run ruff format --check .`: aprobados.
 - **No ejecutado:** inferencia real con Ollama; se usaron respuestas simuladas, sin red.
 - **Revisión humana:** pendiente.
+
+### M4. Extractor LLM: ejecución real y ajustes
+- **Pedido a la IA:** ejecutar M4 con Ollama real y actualizar los archivos vinculados a partir del
+  resultado, sin tratar pruebas simuladas como evidencia de funcionamiento real.
+- **Ejecución real:** se adquirió una ficha con M2 (`doc_id` `8496bf8dba16cd78`) y se validó su
+  SHA-256. `gemma3:latest` agotó dos solicitudes con el timeout normal de 120 s; una tercera
+  ejecución real con timeout temporal de 300 s terminó con una fila parcial y fallos de evidencia.
+- **Resultado observado:** quedaron verificados título, precio e imagen; moneda derivada `GBP`.
+  UPC, categoría, descripción, calificación, stock y reseñas quedaron vacíos. El enriquecimiento
+  produjo listas vacías. M3, sobre el mismo HTML local, coincidió en título, precio, moneda e imagen.
+- **Incidencias detectadas:** los reintentos repetían el prompt sin explicar qué falló; el JSONL
+  descartaba el candidato de evidencia inválida; el timeout de CLI no se podía configurar.
+- **Ajustes realizados:** versión de prompt M4 `m4-v2`, feedback con nombres de campos fallidos,
+  conservación de `source_value`/`evidence` para auditoría, y variable `LLM_TIMEOUT` (120 s por
+  defecto). Los valores no verificados siguen vacíos en el CSV factual.
+- **Verificación del ajuste v2:** la reejecución real se documenta a continuación; la nueva versión
+  v3 del prompt todavía no se ha ejecutado con Ollama.
+- **Revisión humana:** pendiente.
+
+### M4. Diagnóstico de evidencia con Gemma real
+- **Ejecución real:** se volvió a ejecutar M4 con `gemma3:latest`, el HTML local y `LLM_TIMEOUT=300`.
+  El proceso escribió una fila parcial y completó la etapa de enriquecimiento.
+- **Diagnóstico de los 8 campos rechazados:** las citas de `book_id`, `category`, `description`,
+  `price`, `rating`, `available_stock`, `number_of_reviews` e `image_url` no eran subcadenas
+  literales del HTML. En `category` el valor no aparecía en la cita; en `rating` devolvió `5`
+  en vez de la palabra de origen `Three`. El precio omitió `£` en `source_value` y la imagen no
+  incluyó toda la ruta `src`.
+- **Cambio guiado por el resultado:** versión de extracción `m4-v3`; el prompt ahora exige citas
+  contiguas con comillas y entidades exactas y describe el dato de origen esperado para cada campo.
+  Los reintentos reciben los campos y motivos concretos de rechazo; el JSONL conserva candidatos
+  fallidos y su diagnóstico, sin permitir que pasen al CSV.
+- **Timeout:** `.env.example` documenta `LLM_TIMEOUT=120` por defecto y la CLI permite aumentarlo
+  para modelos lentos; la ejecución real con Gemma usó 300 s.
+- **Verificación tras `m4-v3`:** `uv run pytest tests/test_llm_scraper.py -q`: 30 aprobadas;
+  `uv run pytest`: 70 aprobadas y 4 `xfail`; `uv run ruff check .` y
+  `uv run ruff format --check .`: aprobados.
+
+### M4. Ajuste de prompt tras la segunda ejecución real
+- **Resultado real de `m4-v3`:** 3 de 9 campos de modelo quedaron verificados (título, descripción
+  y precio); moneda se derivó del precio. El enriquecimiento produjo listas no vacías. Los seis
+  fallos restantes incluían citas reescritas con espacios o estructura alterada; para imagen, el
+  modelo devolvió una URL absoluta que no aparecía en la cita `src` relativa.
+- **Ajuste:** prompt `m4-v4` pide la cita literal contigua más corta (el valor exacto si está en el
+  HTML) y refuerza que `image_url` debe ser el `src` relativo. No se relaja la verificación.
+- **Ejecución real de `m4-v4` (2026-12-25):** `uv run python -m src.llm_scraper --limit 1`,
+  con `gemma3:latest`, `LLM_BASE_URL=http://127.0.0.1:11434` y `LLM_TIMEOUT=300`. Se procesó
+  únicamente `doc_id` `8496bf8dba16cd78`; el HTML local conservó el SHA-256 esperado
+  `a6e572bec156bf80ff3149b89b6d218cdcf8866ccc26ccf69a5431db8e142c6a`.
+- **Resultado real:** quedaron verificados 5 de 9 campos factuales del modelo: título, descripción,
+  precio, calificación e imagen. Moneda `GBP` se derivó del precio. `book_id`, categoría,
+  disponibilidad y número de reseñas quedaron vacíos porque la evidencia no pasó la verificación
+  literal o no contenía el valor. La evidencia conserva los candidatos y el motivo de rechazo.
+  Frente a los 3 de 9 campos verificados con `m4-v3`, mejoraron dos campos en esta ficha.
+- **Enriquecimiento real:** `books_enriched.jsonl` terminó con estado `ok` en un intento y listas
+  no vacías para `topics`, `keywords` y `audience`. M3, sobre el mismo HTML local, tenía los nueve
+  campos factuales completos.
+- **Resultado del comando:** código de salida 1, esperado por los campos sin evidencia válida;
+  no fue una indisponibilidad de Ollama. Solo se evaluó una ficha, por lo que esto no permite
+  generalizar la tasa de extracción.
+- **Verificación automatizada del código:** `uv run pytest tests/test_llm_scraper.py -q`:
+  30 aprobadas; `uv run pytest`: 70 aprobadas y 4 `xfail`; `uv run ruff check .`,
+  `uv run ruff format --check .` y `git diff --check`: aprobados.
+- **Conclusión:** `m4-v4` mejora el resultado de esta ficha, pero M4 aún no logra extracción factual
+  completa con el modelo real. No se relajó la validación ni se aceptaron los cuatro campos fallidos.

@@ -12,7 +12,7 @@ por código, y generar aparte un enriquecimiento inferencial.
 - `data/processed/crawl_log.csv` (M2): filas con `status` igual a `ok`.
 - El HTML local de `data/raw/books/`. Si falta o su SHA-256 no coincide, se informa y no se procesa.
 - Modelo `qwen2.5:3b` y endpoint local `http://127.0.0.1:11434`, configurados mediante `LLM_MODEL`
-  y `LLM_BASE_URL` en `.env`.
+  y `LLM_BASE_URL` en `.env`. `LLM_TIMEOUT` permite ajustar el timeout (120 s por defecto).
 
 M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 
@@ -50,9 +50,14 @@ no se completa con conocimiento externo.
   del modelo.
 - Solicitar salida JSON estructurada y validarla con modelos Pydantic antes de escribir los archivos.
 - Usar `temperature=0`, `seed=42` y `num_ctx=8192`.
-- Aplicar timeout de 120 segundos, hasta 3 intentos por ficha y esperas de 1 y 2 segundos entre
-  reintentos ante JSON, esquema o evidencia inválidos. Si Ollama no responde, detener el proceso con
-  un error explícito.
+- Aplicar timeout configurable (120 segundos por defecto), hasta 3 intentos por ficha y esperas de
+  1 y 2 segundos entre reintentos ante JSON, esquema o evidencia inválidos. Los reintentos indican
+  qué campos deben corregirse; no repiten exactamente el mismo prompt. Si Ollama no responde,
+  detener el proceso con un error explícito.
+- Pedir valores de origen sin normalizar y la cita literal contigua más corta que los contiene
+  (usar el propio valor como evidencia si aparece en el HTML). El prompt especifica que el precio
+  incluye el símbolo, la calificación se devuelve como palabra (`Three`), la imagen conserva el
+  valor relativo original de `src` y la categoría corresponde al enlace del breadcrumb.
 - Mantener `--limit N` para ejecutar sobre una muestra pequeña.
 - Reanudar solo resultados cuyo SHA-256 de entrada, modelo y versión de prompt coincidan.
 
@@ -76,8 +81,9 @@ La evidencia de cada campo se valida por código:
 3. Comprobar que `source_value` aparece dentro de la evidencia.
 4. Transformar `source_value` al `value` final mediante código determinista (por ejemplo, `Three` a
    `3`, o una ruta `src` relativa a una URL absoluta) y validar esa transformación.
-5. Si falla cualquiera de las comprobaciones, dejar vacío ese campo en el CSV y guardar
-   `verified: false` en `llm_evidence.jsonl`.
+5. Si falla cualquiera de las comprobaciones, dejar vacío ese campo en el CSV, conservar el
+   `source_value` y `evidence` candidatos para diagnóstico y guardar `verified: false` en
+   `llm_evidence.jsonl`.
 
 La validación se hace contra el HTML original, aunque se haya preparado una versión reducida para
 el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
@@ -87,6 +93,8 @@ medirá ese tipo de error.
 
 - Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
 - Un campo sin evidencia verificada queda vacío.
+- El JSONL conserva el candidato no verificado para auditar los fallos; ese candidato nunca pasa al
+  CSV factual.
 - Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
 - Los errores se registran sin incluir secretos.
 - `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.

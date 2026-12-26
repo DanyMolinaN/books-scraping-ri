@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import json
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -210,6 +211,15 @@ def test_limpieza_es_idempotente():
     assert clean_html(una) == una
 
 
+def test_prompt_exige_citas_html_literales_y_valores_de_origen():
+    prompt = m4._prompt("book-1", f"{BASE_URL}book-1/index.html", BOOK_HTML.decode())
+
+    assert "fragmento contiguo más corto" in prompt
+    assert "price incluye el símbolo de moneda" in prompt
+    assert "rating es la palabra" in prompt
+    assert "exactamente el valor relativo" in prompt
+
+
 def test_verifica_evidencia_con_entidades_y_saltos_de_linea():
     pagina = "<p>D&#39;Arcy\r\nBook</p>"
 
@@ -414,6 +424,10 @@ def test_run_reintenta_evidencia_invalida_y_solo_guarda_la_valida(tmp_path):
     title = next(item for item in evidence if item["field"] == "title")
     assert title["source_value"] == "Test Book"
     assert title["attempts"] == 2 and title["verified"]
+    second_prompt = cliente.calls[1][0]
+    assert "En el intento anterior" in second_prompt
+    assert "title" in second_prompt
+    assert "el valor no aparece dentro de la evidencia" in second_prompt
 
 
 def test_run_agota_tres_intentos_y_continua_con_la_siguiente_ficha(tmp_path):
@@ -459,6 +473,9 @@ def test_run_tras_agotar_evidencia_invalida_vacia_solo_el_campo_no_verificado(
     title = next(item for item in evidence if item["field"] == "title")
     book_id = next(item for item in evidence if item["field"] == "book_id")
     assert title["status"] == "error" and not title["verified"]
+    assert title["source_value"] == "Libro inventado"
+    assert title["evidence"] == "<h1>Test Book</h1>" and title["value"] == ""
+    assert title["error"] == "el valor no aparece dentro de la evidencia"
     assert book_id["status"] == "ok" and book_id["verified"]
     assert title["attempts"] == book_id["attempts"] == 3
 
@@ -477,7 +494,7 @@ def test_run_reanuda_sin_llamar_ollama_si_hash_modelo_y_prompt_coinciden(tmp_pat
     assert llamadas_de_tipo(modelo_nuevo, ExtractionResponse) == 1
 
     version_nueva = FakeClient(respuesta_extraccion(), model="otro-modelo")
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v2")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v5")
     assert run(tmp_path, version_nueva) == (1, [])
     assert llamadas_de_tipo(version_nueva, ExtractionResponse) == 1
 
@@ -570,7 +587,7 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     new_extraction_prompt = FakeClient(
         respuesta_extraccion(), EnrichmentResponse(), model="otro-modelo"
     )
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v2")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v5")
     assert run(tmp_path, new_extraction_prompt) == (1, [])
     assert llamadas_de_tipo(new_extraction_prompt, ExtractionResponse) == 1
     assert llamadas_de_tipo(new_extraction_prompt, EnrichmentResponse) == 1
@@ -588,3 +605,24 @@ def test_run_detiene_ollama_si_falla_al_enriquecer_y_conserva_hechos(tmp_path):
 
     with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
         assert next(csv.DictReader(file))["title"] == "Test Book"
+
+
+def test_cli_usa_timeout_configurado_en_el_entorno(monkeypatch, tmp_path):
+    clientes = []
+
+    def crear_cliente(model, base_url, timeout):
+        cliente = FakeClient(model=model)
+        cliente.timeout = timeout
+        clientes.append((base_url, cliente))
+        return cliente
+
+    monkeypatch.setenv("LLM_MODEL", "gemma3:latest")
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:11434")
+    monkeypatch.setenv("LLM_TIMEOUT", "300")
+    monkeypatch.setattr(sys, "argv", ["llm_scraper", "--data-dir", str(tmp_path), "--limit", "1"])
+    monkeypatch.setattr(m4, "OllamaClient", crear_cliente)
+    monkeypatch.setattr(m4, "run", lambda *args, **kwargs: (1, []))
+
+    assert m4.main() == 0
+    assert clientes[0][0] == "http://127.0.0.1:11434"
+    assert clientes[0][1].timeout == 300
