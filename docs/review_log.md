@@ -349,6 +349,15 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Pendiente:** número de Issue de M5 y `gold_extraction.csv`; M5 sigue en curso.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
 
+### M4. Revisión de José Luis (PR #16, posterior a la integración)
+- **Herramienta:** Claude.
+- **Verificado:** casos propios en `tests/test_llm_revision.py`, sin red ni Ollama.
+- **Hallazgos:** una ficha sin respuesta válida no deja fila en `books_llm.csv` (49 de 50); un timeout
+  detiene toda la corrida; el enriquecimiento no guarda evidencias ni separa temática principal y
+  secundarias; no se registran latencia ni tokens por documento.
+- **Por acordar:** `description` sale del HTML sin el LLM, aunque el enunciado pide los diez atributos
+  en el esquema; idioma del enriquecimiento.
+- **Decisión:** pendiente de José Luis.
 ### M5. Entregables: notebook y notas de anotación
 - **Pedido:** completar lo que falta de M5 según el enunciado.
 - **Herramienta:** Claude.
