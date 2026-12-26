@@ -9,6 +9,6 @@ Estados: Libre · En curso · En revisión · Cerrado. Cada quien edita solo sus
 | M3. Extractor clásico | José Luis | Dany | Cerrado | #6 | #7 |
 | M4. Extractor LLM | Dany | José Luis | En revisión | #12 | |
 | M5. Validación | José Luis | Dany | En curso | #18 | #19, #22 |
-| M6. Corpus | Dany | José Luis | Libre | | |
+| M6. Corpus | Dany | José Luis | En curso | #23 | |
 | M7. Búsqueda | José Luis | Dany | Libre | | |
 | M8. Evaluación | Dany | José Luis | Libre | | |
