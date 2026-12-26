@@ -1,9 +1,15 @@
+import json
+import urllib.error
+import urllib.request
+
 import pytest
 from pydantic import ValidationError
 
 from src.llm_scraper import (
     EnrichmentResponse,
     ExtractionResponse,
+    OllamaClient,
+    OllamaUnavailableError,
     clean_html,
     normalize_fields,
     verificar,
@@ -25,6 +31,20 @@ def campos_factuales():
             "image_url",
         )
     }
+
+
+class FakeHttpResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def read(self):
+        return self.body
 
 
 def test_valida_salida_estructurada_con_evidencia_por_campo():
@@ -168,3 +188,58 @@ def test_no_asigna_moneda_no_soportada():
     )
 
     assert (valores["price"], valores["currency"]) == ("", "")
+
+
+def test_cliente_ollama_envia_json_schema_y_opciones(monkeypatch):
+    contenido = json.dumps(campos_factuales()).encode()
+    respuesta = json.dumps({"message": {"content": contenido.decode()}}).encode()
+    llamadas = []
+
+    def fake_urlopen(request, timeout):
+        llamadas.append((request, timeout))
+        return FakeHttpResponse(respuesta)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    cliente = OllamaClient(
+        model="qwen2.5:3b",
+        base_url="http://127.0.0.1:11434",
+        timeout=120,
+    )
+
+    resultado = cliente.generate("prompt de prueba", ExtractionResponse)
+
+    request, timeout = llamadas[0]
+    body = json.loads(request.data)
+    assert request.full_url == "http://127.0.0.1:11434/api/chat"
+    assert timeout == 120
+    assert body["model"] == "qwen2.5:3b"
+    assert body["format"] == ExtractionResponse.model_json_schema()
+    assert body["options"] == {"temperature": 0, "seed": 42, "num_ctx": 8192}
+    assert resultado.title.value == "valor-title"
+
+
+def test_cliente_ollama_rechaza_endpoint_remoto():
+    with pytest.raises(ValueError, match="local"):
+        OllamaClient("qwen2.5:3b", "https://ollama.example")
+
+
+def test_cliente_ollama_expone_error_de_conexion(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise urllib.error.URLError("sin servidor")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unavailable)
+    cliente = OllamaClient("qwen2.5:3b", "http://localhost:11434")
+
+    with pytest.raises(OllamaUnavailableError, match="Ollama"):
+        cliente.generate("prompt", ExtractionResponse)
+
+
+def test_cliente_ollama_valida_json_con_pydantic(monkeypatch):
+    respuesta = json.dumps({"message": {"content": '{"title": "mal formado"}'}}).encode()
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda *args, **kwargs: FakeHttpResponse(respuesta)
+    )
+    cliente = OllamaClient("qwen2.5:3b", "http://localhost:11434")
+
+    with pytest.raises(ValidationError):
+        cliente.generate("prompt", ExtractionResponse)
