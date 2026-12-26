@@ -112,6 +112,7 @@ La evidencia de cada campo se valida por código:
    espacios, se guarda el fragmento literal del HTML que le corresponde. Si no se encuentra y el
    valor aparece una sola vez, se usa la línea literal que lo contiene. La cita original queda en
    `candidate_evidence`.
+   El valor debe ser el dato entero: el `src` completo de la imagen o todo el texto entre etiquetas.
 4. Transformar `source_value` al `value` final mediante código determinista (por ejemplo, `Three` a
    `3`, o una ruta `src` relativa a una URL absoluta) y validar esa transformación.
 5. Si falla la cita y el valor tampoco aparece literalmente en el HTML, dejar vacío ese campo en el

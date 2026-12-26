@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, c
 
 from src.common import atomic_write, csv_bytes, read_csv
 
-PROMPT_VERSION = "m4-v15"
+PROMPT_VERSION = "m4-v16"  # también cambia si cambia la verificación
 ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
@@ -140,11 +140,29 @@ def _unique_line(value: str, page: str) -> str:
     return body[start : end if end >= 0 else len(body)].strip()
 
 
-def _accept_evidence(value: str, evidence: str, page: str) -> str:
+def _is_complete(field: str, value: str, evidence: str) -> bool:
+    """El valor es el dato entero, no un trozo (p. ej. solo el nombre de la imagen)."""
+    value, evidence = re.escape(_norm(value).strip()), _norm(evidence)
+    if field == "image_url":
+        pattern = rf"""\bsrc\s*=\s*(["']){value}\1"""
+    elif field in ("book_id", "title", "category", "price", "number_of_reviews"):
+        pattern = rf">\s*{value}\s*<"
+    elif field == "available_stock":
+        pattern = rf"(?<!\d){value}(?!\d)"
+    else:
+        return True
+    return re.search(pattern, evidence) is not None
+
+
+def _accept_evidence(value: str, evidence: str, page: str, field: str = "") -> str:
     """Devuelve un fragmento literal con contexto que respalde el valor, o una cadena vacía."""
     for candidate in (_locate_literal(evidence, page), _unique_line(value, page)):
         # Repetir solo el valor no dice de dónde salió.
-        if _norm(candidate).strip() != _norm(value).strip() and verificar(value, candidate, page):
+        if (
+            _norm(candidate).strip() != _norm(value).strip()
+            and verificar(value, candidate, page)
+            and _is_complete(field, value, candidate)
+        ):
             return candidate
     return ""
 
@@ -409,11 +427,11 @@ def _verified_values(
             continue
         accepted = source.evidence
         if field != "description":
-            accepted = _accept_evidence(source.value, source.evidence, original_html)
+            accepted = _accept_evidence(source.value, source.evidence, original_html, field)
         if not accepted:
             errors[field] = (
                 _verification_error(source.value, source.evidence, original_html)
-                or "la evidencia solo repite el valor, sin contexto"
+                or "valor incompleto o sin contexto: copia el dato entero con su etiqueta"
             )
         accepted_evidence[field] = accepted or source.evidence
         if accepted and not normalized[field]:

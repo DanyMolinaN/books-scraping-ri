@@ -909,3 +909,18 @@ def test_un_valor_que_no_se_puede_normalizar_no_queda_verificado():
     )
 
     assert not verified["rating"] and "rating" in errors
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("image_url", "book.jpg"), ("title", "Test"), ("price", "£12"), ("book_id", "0012")],
+)
+def test_un_valor_truncado_no_queda_verificado(field, value):
+    fields = respuesta_extraccion().model_dump()
+    fields[field] = {"value": value, "evidence": value}
+
+    normalized, verified, errors, _ = m4._verified_values(
+        ExtractionResponse.model_validate(fields), BOOK_HTML.decode(), BASE_URL
+    )
+
+    assert normalized[field] == "" and not verified[field] and field in errors

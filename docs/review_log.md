@@ -265,3 +265,8 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   descripciones sin LLM) y 5 enriquecimientos en `ok`.
 - **Observado:** el enriquecimiento mezcla español e inglés y algunos públicos son poco útiles.
 - **Pendiente:** comparar las 5 fichas con M3, revisión de José Luis y corrida completa.
+
+### M4. Valor truncado aceptado como verificado (`m4-v16`)
+- **Comparación con M3 (5 fichas):** 4 coinciden. En `098db6c284fd1cae` M4 aceptó solo el nombre del
+  archivo de la imagen y generó una URL errónea.
+- **Corrección (Claude):** el valor debe ser el dato entero. Probado sin red; falta repetir con Ollama.
