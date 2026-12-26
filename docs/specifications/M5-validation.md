@@ -1,0 +1,99 @@
+# M5 · Validación y robustez
+
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** contrastada con el enunciado (§11),
+pendiente de acuerdo.
+
+## Propósito
+
+Medir cuánto aciertan el extractor clásico (M3) y el LLM (M4) frente al gold standard, y cómo
+responden ante HTML alterado. M5 no modifica las salidas de M3 ni de M4.
+
+## Entradas
+
+| Archivo | Contenido |
+|---|---|
+| `data/gold_standard/sample_50.csv` | `doc_id` de las 50 fichas evaluadas |
+| `data/gold_standard/gold_extraction.csv` | Anotación manual, con el esquema de `books_classical.csv` |
+| `data/processed/books_classical.csv` | Salida de M3 |
+| `data/processed/books_llm.csv` | Salida de M4 |
+
+El gold standard lo anotan las dos personas a mano; ningún agente lo rellena ni lo corrige. Las fichas
+usadas para ajustar selectores o prompts quedan fuera de la muestra.
+
+## Comparación
+
+Mismas 50 fichas y diez campos para M3 y M4 (500 comparaciones por método), alineados por `doc_id`:
+`book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`, `available_stock`,
+`number_of_reviews` e `image_url`. Una ficha sin fila no sale del denominador y se cuenta como error
+de ejecución; sus campos se comparan como vacíos.
+
+Reglas idénticas para ambos (se acuerdan antes de evaluar):
+
+- Texto y URL: Unicode NFC y espacios colapsados; se distinguen mayúsculas.
+- `currency`: sin distinguir mayúsculas.
+- `price`: igualdad decimal. `rating`, `available_stock`, `number_of_reviews`: igualdad entera.
+- Nulo es el campo vacío; cero no es nulo.
+
+| Resultado | Gold | Salida |
+|---|---|---|
+| correcto | igual a la salida, o ambos vacíos | |
+| omitido | con valor | vacía |
+| erróneo | con valor | otro valor |
+| inventado | vacío | con valor |
+
+## Métricas
+
+Por campo y globales:
+
+- exactitud = correctos / campos evaluados;
+- exactitud sobre presentes = correctos con valor en el gold / campos con valor en el gold;
+- completitud = salidas no vacías con valor en el gold / campos con valor en el gold;
+- número de omisiones, erróneos, inventados y errores de ejecución.
+
+Además: tasa de valores sin evidencia, latencia media y mediana por documento (incluye preparación,
+validación y reintentos; excluye la descarga) y costo de API si aplica.
+
+## Robustez
+
+10 fichas de la muestra y una copia local modificada de cada una: clases renombradas, elementos
+reorganizados o ruido añadido, conservando todos los hechos (incluida la valoración). Se ejecutan M3
+y M4 congelados sobre las 10 originales y las 10 variantes, y se informa
+ΔAccuracy = Accuracy(modificado) − Accuracy(original). Los originales no se tocan.
+
+Transformaciones: clases de título, precio, stock, valoración y tabla renombradas; filas de la tabla
+invertidas; título envuelto en un `div`; un aviso sin datos al inicio del `body`.
+
+Flujo: `--preparar` crea `data/muestra/` (50 originales, regenerable) y `data/variantes/` (10
+modificadas, se versiona). M3 y M4 se ejecutan sobre ambas con `--data-dir`, sin cambiar su código.
+`--salidas data/muestra/processed` calcula las métricas y `--robustez` escribe
+`data/processed/robustness.csv`.
+
+## Salidas y entregables
+
+- `data/processed/extraction_metrics.csv`: una fila por extractor y campo, más `global`.
+- Tablas, gráfico de exactitud y latencia, y análisis de al menos cinco errores con evidencia del
+  HTML (en el notebook).
+- Copias modificadas y comparación de robustez.
+
+`python -m src.report` genera `docs/reports/M5-resultados.md` (tablas, gráficos y errores). La latencia
+del LLM sale de `data/processed/latencia_llm.csv`, transcrita de la terminal: solo 20 de las 50 fichas
+(las demás se perdieron al cerrar el editor) y excluye el enriquecimiento. En M3 se mide al generar el
+informe.
+
+## Errores
+
+Si falta un archivo, una columna o hay un `doc_id` repetido, M5 se detiene con un mensaje claro.
+
+## Criterios de aceptación
+
+- [ ] Métricas comprobadas con un ejemplo pequeño calculado a mano.
+- [ ] Ambos extractores se evalúan con las mismas reglas y la misma muestra.
+- [ ] Las pruebas usan *fixtures*, sin red ni Ollama.
+
+## Por acordar
+
+- Reglas de comparación de esta propuesta.
+- Muestra: `--sortear` usa la semilla 42 sobre `urls.csv` ordenado por `doc_id`, sin las 5 fichas de
+  desarrollo. Falta revisar que tenga categorías variadas y campos ausentes.
+- M4 no guarda la latencia por documento (solo la imprime): hace falta registrarla.
+- Cómo se define «valor sin evidencia» para M3, que no produce evidencias.

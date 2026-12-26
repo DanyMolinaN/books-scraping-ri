@@ -127,7 +127,9 @@ def _locate_literal(candidate: str, page: str) -> str:
             parts.append(rf"\s*{token}\s*")
         else:
             parts.append(re.escape(token))
-    match = re.search("".join(parts), _norm(page)) if parts else None
+    # Varios \s* seguidos equivalen a uno, pero hacen explotar el retroceso de la regex.
+    pattern = re.sub(r"(?:\\s\*)+", r"\\s*", "".join(parts))
+    match = re.search(pattern, _norm(page)) if parts else None
     return match[0].strip() if match else ""
 
 

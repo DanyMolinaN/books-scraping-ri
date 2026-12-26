@@ -285,3 +285,46 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Timeout:** con `num_predict` la corrida terminó; la causa sigue sin confirmarse.
 - **Pendiente:** revisión de José Luis (PR #16), acuerdos sobre `description` e idioma del
   enriquecimiento, gold standard y corrida completa. Las 5 fichas quedan fuera de la muestra de 50.
+
+### M5. Validación: especificación
+- **Pedido:** continuar con M5 e indicar pendientes.
+- **Herramienta:** Claude.
+- **Resultado:** propuesta de especificación a partir del README y de las especificaciones de M3 y M4;
+  contrastada después con el §11 del enunciado; la primera versión proponía precisión, recall y F1, que no eran lo pedido.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: métricas de extracción
+- **Pedido:** continuar M5 según el enunciado.
+- **Herramienta:** Claude.
+- **Implementado:** comparación y métricas por campo y globales. Faltan evidencias, latencia, costo,
+  robustez y gráficos.
+- **Verificado:** `tests/test_validation.py` con un ejemplo calculado a mano, sin red. No se ejecutó con
+  un gold standard real.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: sorteo de la muestra
+- **Pedido:** script para sortear las 50 fichas.
+- **Herramienta:** Claude.
+- **Verificado:** prueba de reproducibilidad y exclusión, sin red. La muestra no se ha guardado en el repo.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: robustez
+- **Pedido:** preparar las copias modificadas y la comparación de robustez.
+- **Herramienta:** Claude.
+- **Verificado:** pruebas con el *fixture*, sin red: se conserva el texto visible y M3 procesa ambas
+  carpetas. No se ejecutó con fichas reales ni con Ollama.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M4. LLM: búsqueda de evidencias que no terminaba
+- **Pedido:** la ejecución sobre la muestra se quedaba detenida.
+- **Herramienta:** Claude.
+- **Resultado:** `_locate_literal` encadenaba varios `\s*` y el retroceso de la regex crecía sin control.
+  Se unen en uno; el patrón acepta los mismos textos, así que no cambia los resultados.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M5. Validación: informe
+- **Pedido:** informe con tablas, gráficos y errores.
+- **Herramienta:** Claude.
+- **Verificado:** prueba con datos sintéticos. No se ejecutó con el gold standard real. Las latencias
+  del LLM son una transcripción parcial (20 de 50) de la terminal.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
