@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from src.llm_scraper import EnrichmentResponse, ExtractionResponse, clean_html
+from src.llm_scraper import EnrichmentResponse, ExtractionResponse, clean_html, verificar
 
 
 def campos_factuales():
@@ -88,3 +88,21 @@ def test_limpieza_es_idempotente():
     una = clean_html(html)
 
     assert clean_html(una) == una
+
+
+def test_verifica_evidencia_con_entidades_y_saltos_de_linea():
+    pagina = "<p>D&#39;Arcy\r\nBook</p>"
+
+    assert verificar("D'Arcy", "D&#39;Arcy\r\nBook", pagina)
+
+
+def test_rechaza_evidencia_ausente_o_que_no_contiene_el_valor():
+    pagina = "<p>Available (22 items)</p>"
+
+    assert not verificar("23", "(22 items)", pagina)
+    assert not verificar("22", "(22 items)", "<p>Sin existencias</p>")
+
+
+def test_rechaza_valor_o_evidencia_vacios():
+    assert not verificar("", "cita", "<p>cita</p>")
+    assert not verificar("cita", "", "<p>cita</p>")

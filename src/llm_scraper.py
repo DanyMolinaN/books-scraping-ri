@@ -1,6 +1,7 @@
 """M4: extracción factual y enriquecimiento con Ollama local."""
 
 import re
+from html import unescape
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 
@@ -16,6 +17,17 @@ _HTML_CLEAN_PATTERN = re.compile(
 def clean_html(original_html: str) -> str:
     """Quita secciones no útiles conservando literalmente el HTML restante."""
     return _HTML_CLEAN_PATTERN.sub("", original_html)
+
+
+def _norm(texto: str) -> str:
+    """Decodifica entidades HTML y unifica los finales de línea."""
+    return unescape(texto).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def verificar(valor: str, evidencia: str, pagina: str) -> bool:
+    """Exige que el valor esté en la evidencia y esta en la página original."""
+    valor, evidencia = _norm(valor), _norm(evidencia)
+    return bool(valor and evidencia) and evidencia in _norm(pagina) and valor in evidencia
 
 
 class FieldEvidence(BaseModel):
