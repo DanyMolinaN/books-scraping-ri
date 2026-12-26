@@ -61,7 +61,10 @@ conocimiento externo.
   Ollama y esperas de 1 y 2 segundos entre reintentos ante JSON, esquema o evidencia inválidos.
   Los reintentos indican qué campos deben corregirse y usan un esquema Pydantic parcial para
   solicitar solo esos campos; si no se pudo validar la primera respuesta, se conserva el esquema
-  completo. Si Ollama no responde, detener el proceso con un error explícito.
+  completo.
+- Si Ollama no acepta la conexión o la corta, detener el proceso con un error explícito. Si está en
+  marcha pero agota el timeout leyendo la respuesta, la ficha falla sin reintento en esa corrida y se
+  continúa con las demás. Lo mismo al enriquecer.
 - Pedir valores de origen sin normalizar y una cita literal corta con la etiqueta que los rodea.
   El prompt especifica que el precio
   incluye el símbolo, la calificación se devuelve como palabra (`Three`), la imagen conserva el

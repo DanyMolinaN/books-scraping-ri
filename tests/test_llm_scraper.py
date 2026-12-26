@@ -16,6 +16,7 @@ from src.llm_scraper import (
     ExtractionResponse,
     OllamaClient,
     OllamaExtractionResponse,
+    OllamaTimeoutError,
     OllamaUnavailableError,
     clean_html,
     normalize_fields,
@@ -980,3 +981,47 @@ def test_limit_no_borra_la_fila_de_una_ficha_fallida(tmp_path):
 
     with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
         assert [fila["doc_id"] for fila in csv.DictReader(file)] == ["book-1", "book-2"]
+
+
+def test_un_timeout_no_detiene_las_demas_fichas(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(OllamaTimeoutError("Timeout de 120 s"), respuesta_extraccion())
+
+    total, errores = run(tmp_path, cliente)
+
+    assert total == 1 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 2
+    assert run(tmp_path, FakeClient(respuesta_extraccion())) == (2, [])
+
+
+def test_un_timeout_al_enriquecer_conserva_los_hechos_y_sigue(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(
+        respuesta_extraccion(),
+        respuesta_extraccion(),
+        OllamaTimeoutError("Timeout de 120 s"),
+        EnrichmentResponse(),
+    )
+
+    total, errores = run(tmp_path, cliente)
+
+    assert total == 2 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(cliente, EnrichmentResponse) == 2
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        urllib.error.URLError(ConnectionRefusedError("rechazada")),
+        urllib.error.URLError(TimeoutError("sin conexión")),
+        ConnectionResetError("cortada"),
+    ],
+)
+def test_sin_conexion_con_ollama_si_detiene_la_corrida(monkeypatch, fallo):
+    def fallar(*args, **kwargs):
+        raise fallo
+
+    monkeypatch.setattr(urllib.request, "urlopen", fallar)
+
+    with pytest.raises(OllamaUnavailableError):
+        OllamaClient("qwen2.5:3b", "http://127.0.0.1:11434").generate("x", OllamaExtractionResponse)

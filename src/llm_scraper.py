@@ -235,6 +235,10 @@ class OllamaUnavailableError(RuntimeError):
     """Ollama local no respondió a la solicitud."""
 
 
+class OllamaTimeoutError(RuntimeError):
+    """Ollama está en marcha, pero no respondió a tiempo esta solicitud."""
+
+
 class OllamaResponseError(RuntimeError):
     """La respuesta HTTP de Ollama no tiene el formato esperado."""
 
@@ -314,6 +318,9 @@ class OllamaClient:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 result = json.loads(response.read())
+        except TimeoutError as error:
+            # Agotado al leer la respuesta. Un fallo al conectar llega como URLError.
+            raise OllamaTimeoutError(f"Timeout de {self.timeout:g} s: {error}") from error
         except (OSError, URLError) as error:
             raise OllamaUnavailableError(f"Ollama no respondió: {error}") from error
         except json.JSONDecodeError as error:
@@ -812,6 +819,10 @@ def run(
                         "el JSON no cumplió el esquema requerido",
                     )
                     sleep(RETRY_DELAYS[attempts - 1])
+            except OllamaTimeoutError as error:
+                # Sin reintento: con la misma semilla volvería a agotar el tiempo.
+                reason = str(error)
+                break
             except OllamaUnavailableError:
                 persist_partial()
                 print(f"Detenido en {doc_id}, intento {attempts}", flush=True)
@@ -862,6 +873,9 @@ def run(
                 reason = str(error)
                 if attempts < MAX_ATTEMPTS:
                     sleep(RETRY_DELAYS[attempts - 1])
+            except OllamaTimeoutError as error:
+                reason = str(error)
+                break
             except OllamaUnavailableError:
                 persist_partial()
                 raise

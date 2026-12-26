@@ -39,7 +39,6 @@ def test_una_ficha_fallida_conserva_su_fila(tmp_path):
     assert [fila["doc_id"] for fila in filas] == ["d1"]
 
 
-@pytest.mark.xfail(strict=True, reason="el timeout de una ficha detiene toda la corrida")
 def test_un_timeout_no_se_trata_como_ollama_apagado(monkeypatch):
     def agotar(*args, **kwargs):
         raise TimeoutError("timed out")
