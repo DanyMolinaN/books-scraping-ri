@@ -101,3 +101,31 @@ def test_dos_ejecuciones_dan_el_mismo_archivo(tmp_path):
     primera = ruta.read_bytes()
     m3.run(tmp_path)
     assert ruta.read_bytes() == primera
+
+
+def test_usa_url_final_para_resolver_imagen_y_conserva_source_url(tmp_path):
+    registro = fila(tmp_path)
+    registro["final_url"] = "https://books.toscrape.com/catalogue/redirected/deep/index.html"
+    escribir_log(tmp_path, registro)
+
+    assert m3.run(tmp_path) == (1, [])
+    libro = salida(tmp_path)[0]
+    assert libro["source_url"] == URL
+    assert libro["image_url"] == (
+        "https://books.toscrape.com/catalogue/media/cache/aa/bb/portada.jpg"
+    )
+
+
+def test_usa_la_copia_local_si_html_path_apunta_a_una_ubicacion_anterior(tmp_path):
+    registro = fila(tmp_path)
+    registro["html_path"] = str(tmp_path.parent / "copia-anterior" / "books" / "a.html")
+    escribir_log(tmp_path, registro)
+
+    assert m3.run(tmp_path) == (1, [])
+    assert salida(tmp_path)[0]["title"] == "Canción de prueba"
+
+
+def test_numero_de_resenas_no_numerico_queda_vacio():
+    html = FICHA.replace(b"<td>0</td>", b"<td>cero</td>")
+
+    assert m3.extract(html, URL)["number_of_reviews"] == ""
