@@ -367,3 +367,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   que corre; no se guardó ningún resultado. No se probó con las fichas originales.
 - **Pendiente:** gold standard, acordar las reglas de comparación, análisis de errores y conclusiones.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M6. Corpus: especificación
+- **Pedido:** especificar M6 antes de programar (Issue #23).
+- **Herramienta:** Claude.
+- **Resultado:** `docs/specifications/M6-corpus.md`. Las cifras sobre descripciones y categorías
+  salen de `books_classical.csv`; el contenido visible de una ficha se revisó en una de
+  `data/variantes`, que es HTML alterado.
+- **No ejecutado:** no hay código ni pruebas de M6. No se contrastó con el enunciado, que no estaba
+  disponible.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

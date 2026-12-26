@@ -1,0 +1,170 @@
+# M6. Construcción del corpus
+
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Issue:** #23 · **Estado:** propuesta, sin
+código. Falta contrastarla con el enunciado (§4, §10 y §12) y acordar los puntos de
+[Por acordar](#por-acordar).
+
+## Propósito
+
+Construir tres representaciones de las mismas fichas para medir cuánto cambia el ranking de M7
+según la extracción: A (texto de la página), B (campos de M3) y C (B más inferencias de M4).
+
+## Entradas
+
+| Archivo | Se usa | Para |
+|---|---|---|
+| `data/processed/crawl_log.csv` (M2) | `doc_id`, `status`, `html_path`, `sha256` | A |
+| `data/raw/books/*.html` (M2) | Bytes originales, en UTF-8 | A |
+| `data/processed/books_classical.csv` (M3) | `doc_id`, `title`, `category`, `description`; el resto, como metadatos | B, C |
+| `data/processed/books_enriched.jsonl` (M4) | `doc_id`, `main_topic`, `secondary_topics`, `keywords`, `audience`, `status`, `prompt_version` | C50 |
+| `data/gold_standard/sample_50.csv` (M5) | `doc_id` | Selección de A50, B50 y C50 |
+
+M6 no accede a Internet, no llama a ningún modelo y no modifica sus entradas.
+
+## Precondiciones
+
+- M2 descargó el catálogo y el HTML local coincide con su SHA-256. `data/raw/` no está en Git.
+- M3 tiene una fila por cada ficha `ok` de `crawl_log.csv`, con los mismos `doc_id`.
+- M4 enriqueció la muestra con `m4-enrichment-v2`. Las salidas `v1` no tienen evidencias y se
+  rechazan.
+- `sample_50.csv` tiene 50 `doc_id` distintos y todos están en el catálogo.
+
+## Corpus
+
+| Corpus | Documentos | Contenido de `text`, en este orden |
+|---|---|---|
+| A | Catálogo | Texto visible del `body`, sin `script`, `style`, `noscript` ni comentarios |
+| B | Catálogo | `title`, `category` y `description` de M3 |
+| C | No se genera completo | — |
+| A50 | Muestra | Las filas de A de la muestra |
+| B50 | Muestra | Las filas de B de la muestra |
+| C50 | Muestra | `text` de B50 más `main_topic`, `secondary_topics`, `keywords` y `audience` |
+
+A50, B50 y C50 tienen los mismos 50 `doc_id` en el mismo orden. C solo existe para la muestra, porque
+M4 solo procesó esas fichas.
+
+C toma las listas ya publicadas por M4, que son las que superaron la comprobación de la cita. No lee
+la lista `evidence` ni añade inferencias rechazadas.
+
+## Reglas del texto
+
+Iguales para los tres corpus, para que la diferencia entre ellos no venga de la limpieza.
+
+1. Unicode NFC, entidades HTML decodificadas y espacios colapsados. Las partes se unen con un salto
+   de línea. No se cambian mayúsculas ni se quitan acentos: el preprocesamiento es de M7.
+2. Sin etiquetas añadidas (`Título:`, `Categoría:`) y sin marcadores de ausencia (`N/A`, `null`,
+   `None`). Un dato ausente no aporta nada.
+3. Se omiten las categorías `Default` y `Add a comment`: son marcadores del sitio (219 de 1.000).
+   Siguen en los metadatos.
+4. Nunca se añaden al texto `doc_id`, `book_id`, precios, URLs ni fechas de captura.
+5. Se eliminan del texto, en los tres corpus: el UPC de la ficha, los números de 13 dígitos, las URLs,
+   los importes con símbolo de moneda y las fechas completas (día, mes y año, o ISO). Un año suelto se
+   conserva, porque forma parte de títulos como `Tuesday Nights in 1980`.
+6. Descripción: se quita `...more` del final y, si el párrafo empieza con un adelanto que se repite a
+   continuación, se quita el adelanto. En la salida de M3, 943 de 1.000 terminan en `...more` y unas
+   920 repiten su comienzo.
+
+A conserva el resto del texto visible, incluidos los menús, el aviso del sitio, las etiquetas de la
+tabla y los títulos de «Products you recently viewed».
+
+## Salidas en `data/processed/corpus/`
+
+| Archivo | Columnas y tipos |
+|---|---|
+| `A.csv`, `B.csv`, `A50.csv`, `B50.csv`, `C50.csv` | `doc_id` (texto), `text` (texto, puede ser vacío) |
+| `metadata.csv` | `doc_id`, `book_id`, `title`, `category`, `source_url`, `scraped_at` (texto, como en M3), `in_sample` (`0` o `1`), `has_enrichment` (`0` o `1`) |
+| `report.csv` | Una fila por corpus, ver abajo |
+
+CSV en UTF-8 con encabezado, escrito de forma atómica y ordenado por `doc_id`. La misma entrada
+produce los mismos bytes.
+
+### `report.csv`
+
+| Columna | Tipo | Significado |
+|---|---|---|
+| `corpus` | texto | `A`, `B`, `A50`, `B50` o `C50` |
+| `documents`, `bytes` | entero | Tamaño en filas y en bytes del archivo |
+| `empty_text` | entero | Filas con `text` vacío |
+| `coverage` | decimal | Proporción de filas con `text` no vacío |
+| `null_title`, `null_category`, `null_description` | entero | Campos de M3 ausentes en esas fichas; `null_category` incluye las categorías omitidas |
+| `with_enrichment` | entero o vacío | Fichas con al menos una inferencia; solo en C50 |
+| `duplicate_doc_id`, `duplicate_text` | entero | Filas que sobran respecto a los valores distintos |
+| `chars_min`, `chars_median`, `chars_mean`, `chars_max` | número | Longitud en caracteres |
+| `words_min`, `words_median`, `words_mean`, `words_max` | número | Longitud en palabras separadas por espacios |
+
+## Errores
+
+| Situación | Resultado |
+|---|---|
+| Falta un archivo o una columna, o hay `doc_id` repetidos en una entrada | Se detiene e indica cuál |
+| Los `doc_id` de M2 y M3 no coinciden | Se detiene e indica cuántos sobran o faltan |
+| Falta un HTML, cambió su SHA-256 o no es UTF-8 | Se detiene: omitirlo cambiaría el tamaño de A |
+| La muestra no tiene 50 `doc_id` distintos o alguno no está en el catálogo | Se detiene |
+| `books_enriched.jsonl` tiene otra `prompt_version` | Se detiene y pide regenerar M4 |
+| Una ficha de la muestra sin enriquecimiento o con `status` `error` | Su fila de C50 es la de B50, con `has_enrichment` `0` |
+
+Ante un error no se escribe ningún archivo. Nunca se eliminan filas: una ficha sin texto queda con
+`text` vacío.
+
+## Interfaces
+
+- **M3 → M6:** `books_classical.csv` con el esquema del README.
+- **M4 → M6:** `books_enriched.jsonl` según la [especificación de M4](M4-llm.md). Depende del cambio
+  que introduce `m4-enrichment-v2`. M6 no usa `books_llm.csv`.
+- **M6 → M7:** los cinco archivos de corpus con `doc_id` y `text`. M7 indexa todas las filas,
+  también las vacías, y obtiene los metadatos de `metadata.csv` si los necesita.
+
+Ejecución prevista:
+
+```bash
+uv run python -m src.corpus               # lee y escribe en data/
+uv run python -m src.corpus --data-dir X  # otra carpeta con la misma forma
+```
+
+## Ejemplo
+
+Ficha inventada con `doc_id` `d1`, categoría `Default`, título `Test Book` y descripción
+`A fine boo A fine book about 1984. ...more`. M4 devuelve `main_topic` `Friendship`,
+`secondary_topics` vacío, `keywords` `["book"]` y `audience` vacío.
+
+| Corpus | `text` (`\n` es un salto de línea) |
+|---|---|
+| B50 | `Test Book\nA fine book about 1984.` |
+| C50 | `Test Book\nA fine book about 1984.\nFriendship\nbook` |
+
+Sin descripción ni enriquecimiento, B50 y C50 serían `Test Book`.
+
+Para A, `<body><h1>Test Book</h1><script>x()</script><td>£12.50</td></body>` produce `Test Book`.
+
+## Criterios de aceptación
+
+- [ ] A y B tienen una fila por ficha del catálogo, con los mismos `doc_id`.
+- [ ] A50, B50 y C50 tienen los mismos 50 `doc_id`, los de `sample_50.csv`.
+- [ ] Ningún `text` contiene `script`, `style`, el UPC de su ficha, URLs, importes, fechas completas
+      ni marcadores de ausencia.
+- [ ] No se pierde ninguna fila, aunque falten la descripción o el enriquecimiento.
+- [ ] `report.csv` coincide con los valores calculados a mano sobre un ejemplo pequeño.
+- [ ] Dos ejecuciones con las mismas entradas producen archivos idénticos.
+- [ ] Las pruebas pasan sin red ni Ollama.
+
+## Pruebas previstas
+
+Con *fixtures*: `script`, `style` y comentarios fuera de A; UPC, precio, URL y fecha completa
+eliminados; año suelto conservado; categoría `Default` omitida; adelanto repetido y `...more`; párrafo
+sin adelanto intacto; descripción y enriquecimiento ausentes; `doc_id` repetido; conjuntos de M2 y M3
+distintos; HTML alterado; muestra de 49; `prompt_version` antigua; informe calculado a mano; dos
+ejecuciones iguales. Antes de pedir revisión, contrastar a mano cinco fichas reales.
+
+## Por acordar
+
+- **«Recently viewed» en A.** La regla actual lo conserva por ser texto visible, pero mete en cada
+  ficha títulos de otros libros según el orden de descarga. La alternativa es quitar ese bloque.
+- **Alcance de «sin fechas».** Se propone quitar fechas completas y conservar años sueltos (137
+  descripciones mencionan alguno).
+- **Importes en descripciones.** La regla 5 también borra cantidades que son parte del argumento
+  (15 descripciones tienen alguna).
+- **Categorías `Default` y `Add a comment`.** Omitirlas se aparta de «B usa la categoría de M3».
+  En A siguen apareciendo, porque son texto de la página.
+- **Limpieza de la descripción.** Aplicar la regla 6 también a A modifica su texto visible.
+- **Idioma de las inferencias** de M4, que afecta a C50.
+- **C completo.** Haría falta enriquecer las 1.000 fichas.
