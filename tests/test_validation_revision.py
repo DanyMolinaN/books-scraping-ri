@@ -42,8 +42,11 @@ def test_rechaza_filas_del_gold_sin_anotar(tmp_path):
         run(tmp_path)
 
 
-@pytest.mark.xfail(strict=True, reason="cita la primera línea que contenga el número")
 def test_la_evidencia_de_un_error_corresponde_al_campo(tmp_path):
-    html = '<meta content="width=320">\n<p class="star-rating Three">\n<td>3</td>\n'
+    html = (
+        '<meta content="width=320">\n<div class="product_main">\n'
+        '<p class="star-rating Three"></p>\n</div>\n<td>3</td>\n'
+    )
     atomic_write(tmp_path / "raw" / "books" / "d1.html", html.encode())
-    assert "width" not in _html_line(tmp_path, "d1", "3")
+    linea = _html_line(tmp_path, "d1", "rating")
+    assert "star-rating Three" in linea and "width" not in linea
