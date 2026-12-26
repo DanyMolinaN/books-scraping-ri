@@ -285,3 +285,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Timeout:** con `num_predict` la corrida terminó; la causa sigue sin confirmarse.
 - **Pendiente:** revisión de José Luis (PR #16), acuerdos sobre `description` e idioma del
   enriquecimiento, gold standard y corrida completa. Las 5 fichas quedan fuera de la muestra de 50.
+
+### M5. Validación: especificación
+- **Pedido:** continuar con M5 e indicar pendientes.
+- **Herramienta:** Claude.
+- **Resultado:** propuesta de especificación a partir del README y de las especificaciones de M3 y M4;
+  no se contrastó con el enunciado ni se implementó código.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
