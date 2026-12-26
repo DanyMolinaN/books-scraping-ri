@@ -1,7 +1,13 @@
 import pytest
 from pydantic import ValidationError
 
-from src.llm_scraper import EnrichmentResponse, ExtractionResponse, clean_html, verificar
+from src.llm_scraper import (
+    EnrichmentResponse,
+    ExtractionResponse,
+    clean_html,
+    normalize_fields,
+    verificar,
+)
 
 
 def campos_factuales():
@@ -106,3 +112,59 @@ def test_rechaza_evidencia_ausente_o_que_no_contiene_el_valor():
 def test_rechaza_valor_o_evidencia_vacios():
     assert not verificar("", "cita", "<p>cita</p>")
     assert not verificar("cita", "", "<p>cita</p>")
+
+
+def test_normaliza_campos_y_resuelve_imagen_contra_url_final():
+    datos = campos_factuales()
+    datos.update(
+        price={"value": "£51.77", "evidence": "£51.77"},
+        rating={"value": "Three", "evidence": "Three"},
+        available_stock={"value": "(22 available)", "evidence": "(22 available)"},
+        number_of_reviews={"value": "0", "evidence": "0"},
+        image_url={"value": "../../media/cover.jpg", "evidence": 'src="../../media/cover.jpg"'},
+    )
+
+    valores = normalize_fields(
+        ExtractionResponse.model_validate(datos),
+        "https://books.toscrape.com/catalogue/book/index.html",
+    )
+
+    assert (valores["price"], valores["currency"]) == ("51.77", "GBP")
+    assert valores["rating"] == "3"
+    assert valores["available_stock"] == "22"
+    assert valores["number_of_reviews"] == "0"
+    assert valores["image_url"] == "https://books.toscrape.com/media/cover.jpg"
+
+
+def test_campos_no_interpretables_quedan_vacios():
+    datos = campos_factuales()
+    datos.update(
+        price={"value": "gratis", "evidence": "gratis"},
+        rating={"value": "Six", "evidence": "Six"},
+        available_stock={"value": "stock disponible", "evidence": "stock disponible"},
+        number_of_reviews={"value": "varias", "evidence": "varias"},
+        image_url={"value": "", "evidence": ""},
+    )
+
+    valores = normalize_fields(
+        ExtractionResponse.model_validate(datos),
+        "https://books.toscrape.com/catalogue/book/index.html",
+    )
+
+    assert (valores["price"], valores["currency"]) == ("", "")
+    assert valores["rating"] == ""
+    assert valores["available_stock"] == ""
+    assert valores["number_of_reviews"] == ""
+    assert valores["image_url"] == ""
+
+
+def test_no_asigna_moneda_no_soportada():
+    datos = campos_factuales()
+    datos["price"] = {"value": "$12.50", "evidence": "$12.50"}
+
+    valores = normalize_fields(
+        ExtractionResponse.model_validate(datos),
+        "https://books.toscrape.com/catalogue/book/index.html",
+    )
+
+    assert (valores["price"], valores["currency"]) == ("", "")
