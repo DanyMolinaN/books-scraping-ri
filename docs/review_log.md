@@ -50,3 +50,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   reales con SHA-256 coincidente: 5 extraídas, 0 fallos.
 - **Resultado:** Dany integró el PR #7 el 2026-12-25. No dejó comentarios, casos de prueba propios ni una
   aprobación registrada en GitHub.
+
+### M4. Extractor LLM: propuesta de especificación
+- **Pedido:** preparar la especificación de M4 porque no se encontró `0001-especificacion-m4.patch`.
+- **Herramienta:** Copilot.
+- **Propuesta:** contrato para `books_llm.csv`, evidencia JSONL, lectura local de HTML validado y pruebas
+  simuladas sin red; proveedor, modelo y enriquecimiento quedan pendientes de acuerdo entre Dany y José Luis.
+- **Verificación:** revisión del README, `.env.example`, configuración de pruebas y contratos de M3.
+- **Estado:** propuesta pendiente de acuerdo; no se implementó código.
