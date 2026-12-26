@@ -770,6 +770,7 @@ def run(
             }
         if status != "ok":
             failures.append((doc_id, reason))
+        persist()  # un corte a mitad no pierde las fichas ya procesadas
 
     for row in target_rows:
         doc_id = row["doc_id"]
@@ -807,6 +808,7 @@ def run(
         )
         if status != "ok":
             failures.append((doc_id, f"falló el enriquecimiento: {reason}"))
+        persist()
 
     persist()
     return len(records), failures

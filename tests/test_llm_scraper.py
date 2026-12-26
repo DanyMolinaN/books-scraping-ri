@@ -870,3 +870,18 @@ def test_recupera_la_cita_con_otras_comillas_y_espacios():
     cita = m4._accept_evidence("Poetry", "<li><a href='poetry.html'>Poetry</a></li>", page)
 
     assert cita == '<li>\n  <a href="poetry.html">Poetry</a>\n</li>'
+
+
+def test_una_interrupcion_conserva_las_fichas_terminadas(tmp_path):
+    class ClienteInterrumpido(FakeClient):
+        def generate(self, prompt, response_model):
+            if "book-2" in prompt:
+                raise KeyboardInterrupt
+            return super().generate(prompt, response_model)
+
+    crear_entrada(tmp_path, "book-1", "book-2")
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path, ClienteInterrumpido(respuesta_extraccion()))
+
+    csv_parcial = (tmp_path / "processed" / "books_llm.csv").read_text(encoding="utf-8")
+    assert "book-1" in csv_parcial and "book-2" not in csv_parcial
