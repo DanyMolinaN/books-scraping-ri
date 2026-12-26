@@ -2,6 +2,7 @@ import csv
 import hashlib
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -942,3 +943,13 @@ def test_reanudar_varias_veces_no_pierde_evidencia_ni_vuelve_a_consultar(tmp_pat
         assert run(tmp_path, cliente) == (1, [])
         assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 0
         assert evidencia.read_bytes() == original
+
+
+def test_locate_literal_no_se_dispara_con_espacios_y_etiquetas():
+    pagina = "<ul>" + ("\n" + " " * 40 + "<li> </li>") * 30 + " " * 3000 + "</ul>"
+    cita = "<ul> " + "<li> </li> " * 30 + "<p>"
+
+    inicio = time.perf_counter()
+
+    assert m4._locate_literal(cita, pagina) == ""
+    assert time.perf_counter() - inicio < 2

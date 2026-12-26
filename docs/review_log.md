@@ -314,3 +314,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** pruebas con el *fixture*, sin red: se conserva el texto visible y M3 procesa ambas
   carpetas. No se ejecutó con fichas reales ni con Ollama.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M4. LLM: búsqueda de evidencias que no terminaba
+- **Pedido:** la ejecución sobre la muestra se quedaba detenida.
+- **Herramienta:** Claude.
+- **Resultado:** `_locate_literal` encadenaba varios `\s*` y el retroceso de la regex crecía sin control.
+  Se unen en uno; el patrón acepta los mismos textos, así que no cambia los resultados.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
