@@ -488,7 +488,7 @@ def test_run_escribe_csv_evidencia_y_usa_html_limpiado(tmp_path):
     assert 'src="../../media/book.jpg"' in prompt
 
 
-def test_run_usa_el_valor_literal_si_la_cita_del_modelo_no_es_literal(tmp_path):
+def test_run_usa_la_linea_literal_si_el_valor_es_unico(tmp_path):
     crear_entrada(tmp_path, "book-1")
     fields = respuesta_extraccion().model_dump()
     fields["book_id"]["evidence"] = "<tr><th>UPC</th><td>001234</td>"
@@ -506,7 +506,7 @@ def test_run_usa_el_valor_literal_si_la_cita_del_modelo_no_es_literal(tmp_path):
         .splitlines()
     ]
     book_id = next(item for item in evidence if item["field"] == "book_id")
-    assert book_id["evidence"] == "001234"
+    assert book_id["evidence"] == "<p>In stock (4 available)</p><td>001234</td><td>0</td>"
     assert book_id["candidate_evidence"] == "<tr><th>UPC</th><td>001234</td>"
     assert book_id["verified"] and book_id["cleaning_version"] == m4.CLEANING_VERSION
 
@@ -701,7 +701,7 @@ def test_run_reanuda_sin_llamar_ollama_si_hash_modelo_y_prompt_coinciden(tmp_pat
     assert llamadas_de_tipo(modelo_nuevo, ExtractionResponse) == 1
 
     version_nueva = FakeClient(respuesta_extraccion(), model="otro-modelo")
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-distinta")
     assert run(tmp_path, version_nueva) == (1, [])
     assert llamadas_de_tipo(version_nueva, ExtractionResponse) == 1
 
@@ -742,7 +742,7 @@ def test_run_preserva_salidas_previas_si_ollama_falla_antes_de_procesar(tmp_path
         name: (processed / name).read_bytes()
         for name in ("books_llm.csv", "llm_evidence.jsonl", "books_enriched.jsonl")
     }
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-distinta")
 
     with pytest.raises(OllamaUnavailableError):
         run(tmp_path, FakeClient(OllamaUnavailableError("Ollama no respondió")))
@@ -810,7 +810,7 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     new_extraction_prompt = FakeClient(
         respuesta_extraccion(), EnrichmentResponse(), model="otro-modelo"
     )
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-distinta")
     assert run(tmp_path, new_extraction_prompt) == (1, [])
     assert llamadas_de_tipo(new_extraction_prompt, ExtractionResponse) == 1
     assert llamadas_de_tipo(new_extraction_prompt, EnrichmentResponse) == 1
@@ -855,3 +855,18 @@ def test_cli_usa_timeout_configurado_en_el_entorno(monkeypatch, tmp_path):
     assert m4.main() == 0
     assert clientes[0][0] == "http://127.0.0.1:11434"
     assert clientes[0][1].timeout == 300
+
+
+def test_una_cita_inventada_no_valida_un_valor_repetido():
+    page = "<td>Tax</td><td>0</td>\n<td>Reviews</td><td>0</td>"
+
+    assert m4._accept_evidence("0", "Number of reviews: 0", page) == ""
+    assert m4._accept_evidence("0", "0", page) == ""
+
+
+def test_recupera_la_cita_con_otras_comillas_y_espacios():
+    page = '<li>\n  <a href="poetry.html">Poetry</a>\n</li>\n<p>Poetry</p>'
+
+    cita = m4._accept_evidence("Poetry", "<li><a href='poetry.html'>Poetry</a></li>", page)
+
+    assert cita == '<li>\n  <a href="poetry.html">Poetry</a>\n</li>'

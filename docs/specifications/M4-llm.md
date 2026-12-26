@@ -62,8 +62,8 @@ conocimiento externo.
   Los reintentos indican qué campos deben corregirse y usan un esquema Pydantic parcial para
   solicitar solo esos campos; si no se pudo validar la primera respuesta, se conserva el esquema
   completo. Si Ollama no responde, detener el proceso con un error explícito.
-- Pedir valores de origen sin normalizar y la cita literal contigua más corta que los contiene
-  (usar el propio valor como evidencia si aparece en el HTML). El prompt especifica que el precio
+- Pedir valores de origen sin normalizar y una cita literal corta con la etiqueta que los rodea.
+  El prompt especifica que el precio
   incluye el símbolo, la calificación se devuelve como palabra (`Three`), la imagen conserva el
   valor relativo original de `src` y la categoría es el texto visible del enlace más profundo del
   breadcrumb, no su `href` ni el enlace raíz.
@@ -101,10 +101,10 @@ La evidencia de cada campo se valida por código:
    HTML original decodificado y contiene `source_value`. Para `description`, comprobar que el valor
    extraído coincide con el texto completo del párrafo y que la evidencia es el elemento `<p>`
    literal completo.
-3. Si una cita de Ollama no es literal, se puede usar `source_value` como evidencia solo cuando el propio valor
-   aparece literalmente en el HTML decodificado. Se guarda esa evidencia aceptada en `evidence` y la
-   cita original del modelo en `candidate_evidence` para auditoría; no se reconstruye ni normaliza
-   ninguna cita.
+3. La cita debe incluir contexto: repetir solo el valor no basta. Si difiere en comillas o
+   espacios, se guarda el fragmento literal del HTML que le corresponde. Si no se encuentra y el
+   valor aparece una sola vez, se usa la línea literal que lo contiene. La cita original queda en
+   `candidate_evidence`.
 4. Transformar `source_value` al `value` final mediante código determinista (por ejemplo, `Three` a
    `3`, o una ruta `src` relativa a una URL absoluta) y validar esa transformación.
 5. Si falla la cita y el valor tampoco aparece literalmente en el HTML, dejar vacío ese campo en el
@@ -123,8 +123,8 @@ medirá ese tipo de error.
 
 - Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
 - Un campo sin evidencia verificada queda vacío.
-- El JSONL conserva la cita original del modelo como `candidate_evidence`; si se usa el valor como
-  evidencia alternativa, ambas cadenas quedan registradas. Ningún campo no verificado pasa al CSV.
+- El JSONL conserva la cita original del modelo como `candidate_evidence`; si se usa un fragmento
+  recuperado, ambas cadenas quedan registradas. Ningún campo no verificado pasa al CSV.
 - Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
 - Los errores se registran sin incluir secretos.
 - `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.

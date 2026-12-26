@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, c
 
 from src.common import atomic_write, csv_bytes, read_csv
 
-PROMPT_VERSION = "m4-v14"
+PROMPT_VERSION = "m4-v15"
 ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
@@ -110,6 +110,42 @@ def _verification_error(valor: str, evidencia: str, pagina: str) -> str:
         return "la evidencia no es una subcadena literal del HTML"
     if valor not in evidencia:
         return "el valor no aparece dentro de la evidencia"
+    return ""
+
+
+def _locate_literal(candidate: str, page: str) -> str:
+    """Halla en el HTML la cita del modelo, tolerando solo comillas y espacios distintos."""
+    parts = []
+    for token in re.findall(r"""[<>"']|[^\s<>"']+|\s+""", _norm(candidate).strip()):
+        if token.isspace():
+            parts.append(r"\s*")
+        elif token in ("'", '"'):
+            parts.append("""["']""")
+        elif token in "<>":
+            parts.append(rf"\s*{token}\s*")
+        else:
+            parts.append(re.escape(token))
+    match = re.search("".join(parts), _norm(page)) if parts else None
+    return match[0].strip() if match else ""
+
+
+def _unique_line(value: str, page: str) -> str:
+    """Línea literal que contiene el valor, solo si este aparece una única vez."""
+    body, value = _norm(clean_html(page)), _norm(value)
+    if not value or body.count(value) != 1:
+        return ""
+    position = body.index(value)
+    start = body.rfind("\n", 0, position) + 1
+    end = body.find("\n", position + len(value))
+    return body[start : end if end >= 0 else len(body)].strip()
+
+
+def _accept_evidence(value: str, evidence: str, page: str) -> str:
+    """Devuelve un fragmento literal con contexto que respalde el valor, o una cadena vacía."""
+    for candidate in (_locate_literal(evidence, page), _unique_line(value, page)):
+        # Repetir solo el valor no dice de dónde salió.
+        if _norm(candidate).strip() != _norm(value).strip() and verificar(value, candidate, page):
+            return candidate
     return ""
 
 
@@ -316,9 +352,9 @@ def _prompt(doc_id: str, final_url: str, html: str, feedback: str = "") -> str:
     )
     return (
         f"Extrae los datos del libro principal identificado como {doc_id} en {final_url}.\n"
-        "Devuelve source values sin normalizar. Cada evidence debe ser una copia exacta del "
-        "value, sin etiquetas HTML ni texto adicional. No reconstruyas ni normalices los valores. "
-        "No añadas espacios, comillas ni entidades que no estén en el HTML.\n"
+        "Devuelve source values sin normalizar. Cada evidence debe ser un fragmento literal y "
+        "corto del HTML que contenga value junto con la etiqueta que lo rodea, nunca solo el "
+        "value. No reconstruyas, no cambies las comillas ni añadas espacios o entidades.\n"
         "book_id es el UPC; category es el texto visible del enlace de categoría más profundo "
         "del breadcrumb, justo antes del elemento activo del libro. No devuelvas el href ni "
         "el enlace raíz Books; "
@@ -363,16 +399,15 @@ def _verified_values(
             errors[field] = "category debe ser texto visible, no un href"
             accepted_evidence[field] = source.evidence
             continue
-        error = _verification_error(source.value, source.evidence, original_html)
-        if error:
-            fallback_error = _verification_error(source.value, source.value, original_html)
-            if fallback_error:
-                errors[field] = error
-                accepted_evidence[field] = source.evidence
-            else:
-                accepted_evidence[field] = source.value
-        else:
-            accepted_evidence[field] = source.evidence
+        accepted = source.evidence
+        if field != "description":
+            accepted = _accept_evidence(source.value, source.evidence, original_html)
+        if not accepted:
+            errors[field] = (
+                _verification_error(source.value, source.evidence, original_html)
+                or "la evidencia solo repite el valor, sin contexto"
+            )
+        accepted_evidence[field] = accepted or source.evidence
     verified = {field: field not in errors for field in ExtractionResponse.model_fields}
     normalized = {
         field: value if field == "currency" or verified.get(field, False) else ""

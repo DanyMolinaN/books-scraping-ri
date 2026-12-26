@@ -243,3 +243,9 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Estado:** `m4-v13` pasó en una ficha local de M2, no en el catálogo completo. La validación
   focalizada y real de `m4-v14` queda pendiente; el cambio de contrato híbrido también requiere
   revisión cruzada de José Luis antes de integrar.
+
+### M4. Corrección de la verificación de evidencias (`m4-v15`)
+- **Pedido:** revisar y corregir M4.
+- **Herramienta:** Claude.
+- **Problema:** una cita inventada se sustituía por el propio valor y quedaba verificada.
+- **Verificado:** pruebas simuladas y `ruff`. `m4-v15` no se ha ejecutado con un modelo real.
