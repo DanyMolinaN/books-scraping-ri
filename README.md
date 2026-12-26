@@ -65,6 +65,10 @@ Acordarlos antes de programar. El detalle va en `docs/specifications/`.
 | M6 → M7 | Archivos de corpus | `doc_id`, `text` (metadatos aparte) |
 | M7 → M8 | Rankings | `query_id`, `doc_id`, `rank`, `score`, `corpus`, `model` |
 
+En M4, Ollama extrae los campos factuales salvo `description`, que se obtiene del HTML local con
+la misma estructura `#product_description + p` de M3 y conserva el `<p>` original como evidencia.
+El método de extracción se registra en `llm_evidence.jsonl`.
+
 ## Flujo por módulo (GitHub Flow)
 
 1. Escribir juntos la especificación y crear el Issue asignado a quien desarrolla.
@@ -109,9 +113,14 @@ uv run pytest
 
 ## Ejecución
 
+Configura Ollama en `.env` a partir de `.env.example`. `LLM_TIMEOUT` es opcional y vale 120
+segundos por defecto; en CPU puede necesitar un valor mayor según el modelo.
+
 ```bash
 uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
 uv run python -m src.classical_scraper  # M3: books_classical.csv (requiere la salida de M2)
+uv run --env-file .env python -m src.llm_scraper --limit 1  # M4: extractor local Ollama
+uv run --env-file .env python -m src.llm_scraper  # corrida completa; reanuda (--retry-failed repite fallos)
 ```
 
 ## Estructura
@@ -130,4 +139,4 @@ notebooks/           experimentos y resultados
 ## Pendiente de acordar
 
 - Cómo entregar el HTML original: `data/raw/` está en `.gitignore` y la entrega pide los HTML o una copia común con manifiesto y hashes.
-- LLM a usar en M4 (local con Ollama o servicio autorizado) y modelo de embeddings de M7.
+- Modelo de embeddings para M7.
