@@ -8,6 +8,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from src.common import atomic_write, csv_bytes, read_csv
+from src.robustness import COLUMNAS as COLUMNAS_ROBUSTEZ
+from src.robustness import compare, prepare
 
 CAMPOS = [
     "book_id",
@@ -125,17 +127,22 @@ def _load(path: Path, columns: list[str]) -> dict[str, dict[str, str]]:
     return by_id
 
 
-def run(data_dir: Path = Path("data")) -> list[dict]:
-    """Escribe extraction_metrics.csv y devuelve sus filas."""
-    gold_dir, processed = data_dir / "gold_standard", data_dir / "processed"
-    sample = list(_load(gold_dir / "sample_50.csv", []))
-    gold = _load(gold_dir / "gold_extraction.csv", CAMPOS)
-    if unannotated := [doc_id for doc_id in sample if doc_id not in gold]:
+def _load_gold(data_dir: Path, ids: list[str]) -> dict[str, dict[str, str]]:
+    gold = _load(data_dir / "gold_standard" / "gold_extraction.csv", CAMPOS)
+    if unannotated := [doc_id for doc_id in ids if doc_id not in gold]:
         raise ValueError(f"fichas de la muestra sin anotar: {len(unannotated)}")
+    return gold
+
+
+def run(data_dir: Path = Path("data"), outputs: Path | None = None) -> list[dict]:
+    """Escribe extraction_metrics.csv y devuelve sus filas."""
+    processed = data_dir / "processed"
+    sample = list(_load(data_dir / "gold_standard" / "sample_50.csv", []))
+    gold = _load_gold(data_dir, sample)
 
     rows = []
     for extractor, name in EXTRACTORES.items():
-        output = _load(processed / name, CAMPOS)
+        output = _load((outputs or processed) / name, CAMPOS)
         rows += [{"extractor": extractor, **row} for row in evaluate(sample, gold, output)]
     atomic_write(processed / "extraction_metrics.csv", csv_bytes(rows, COLUMNAS))
     return rows
@@ -156,16 +163,45 @@ def draw_sample(data_dir: Path = Path("data"), size: int = 50) -> list[str]:
     return sample
 
 
+def run_robustness(data_dir: Path = Path("data")) -> list[dict]:
+    """Compara las 10 fichas originales con sus variantes y escribe robustness.csv."""
+    variants = data_dir / "variantes" / "processed"
+    ids = list(_load(variants / "crawl_log.csv", []))
+    gold = _load_gold(data_dir, ids)
+
+    rows = []
+    for extractor, name in EXTRACTORES.items():
+        original = _load(data_dir / "muestra" / "processed" / name, CAMPOS)
+        modified = _load(variants / name, CAMPOS)
+        changes = compare(evaluate(ids, gold, original), evaluate(ids, gold, modified))
+        rows += [{"extractor": extractor, **row} for row in changes]
+    target = data_dir / "processed" / "robustness.csv"
+    atomic_write(target, csv_bytes(rows, COLUMNAS_ROBUSTEZ))
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="M5: métricas de extracción")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--sortear", action="store_true", help="crear sample_50.csv")
+    parser.add_argument("--salidas", type=Path, help="carpeta con las salidas de M3 y M4")
+    parser.add_argument("--preparar", action="store_true", help="crear muestra/ y variantes/")
+    parser.add_argument("--robustez", action="store_true", help="comparar originales y variantes")
     args = parser.parse_args()
     try:
         if args.sortear:
             print(f"Muestra guardada: {len(draw_sample(args.data_dir))} fichas")
             return 0
-        rows = run(args.data_dir)
+        if args.preparar:
+            total, changed = prepare(args.data_dir, SEMILLA)
+            print(f"Preparadas: {total} originales y {changed} variantes")
+            return 0
+        if args.robustez:
+            for row in run_robustness(args.data_dir):
+                if row["field"] == "global":
+                    print(f"{row['extractor']}: delta de exactitud {row['delta']:+.3f}")
+            return 0
+        rows = run(args.data_dir, args.salidas)
     except ValueError as error:
         print(error)
         return 1

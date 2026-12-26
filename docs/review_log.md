@@ -307,3 +307,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude.
 - **Verificado:** prueba de reproducibilidad y exclusión, sin red. La muestra no se ha guardado en el repo.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: robustez
+- **Pedido:** preparar las copias modificadas y la comparación de robustez.
+- **Herramienta:** Claude.
+- **Verificado:** pruebas con el *fixture*, sin red: se conserva el texto visible y M3 procesa ambas
+  carpetas. No se ejecutó con fichas reales ni con Ollama.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

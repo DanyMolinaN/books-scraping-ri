@@ -60,6 +60,14 @@ reorganizados o ruido añadido, conservando todos los hechos (incluida la valora
 y M4 congelados sobre las 10 originales y las 10 variantes, y se informa
 ΔAccuracy = Accuracy(modificado) − Accuracy(original). Los originales no se tocan.
 
+Transformaciones: clases de título, precio, stock, valoración y tabla renombradas; filas de la tabla
+invertidas; título envuelto en un `div`; un aviso sin datos al inicio del `body`.
+
+Flujo: `--preparar` crea `data/muestra/` (50 originales, regenerable) y `data/variantes/` (10
+modificadas, se versiona). M3 y M4 se ejecutan sobre ambas con `--data-dir`, sin cambiar su código.
+`--salidas data/muestra/processed` calcula las métricas y `--robustez` escribe
+`data/processed/robustness.csv`.
+
 ## Salidas y entregables
 
 - `data/processed/extraction_metrics.csv`: una fila por extractor y campo, más `global`.
