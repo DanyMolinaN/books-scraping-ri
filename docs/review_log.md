@@ -3,7 +3,7 @@
 | Módulo | Issue | PR | Revisión | Pruebas | Commit | Responsable |
 |---|---|---|---|---|---|---|
 | M1. Crawler | #2 | #3, #4 | Aprobado por Dany (integró el #4) | `tests/test_crawler.py` | `1a03500` | José Luis |
-| M2. Downloader | | #9 | Integrado sin *review* de José Luis registrada | `tests/test_downloader.py`: 10 pruebas | | Dany Molina |
+| M2. Downloader | | #9 | Revisado por José Luis tras integrarse: cambios solicitados (#10) | `tests/test_downloader.py`: 10 pruebas | | Dany Molina |
 | M3. Extractor clásico | #6 | #7 | Integrado por Dany, sin *review* registrada | `tests/test_classical_scraper.py` | `3f16e49` | José Luis |
 
 ## Uso de IA fuera de los módulos
@@ -41,7 +41,8 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude.
 - **Verificado:** `tests/test_downloader_revision.py` con mocks, sin red: 2 casos pasan y 4 quedan como
   `xfail`. No se ejecutó la descarga real.
-- **Decisión:** pendiente de José Luis.
+- **Decisión (José Luis, 2026-12-25):** solicitar cambios; los cuatro `xfail` se corrigen en el Issue #10.
+  La revisión es posterior a la integración del PR #9.
 
 ### M3. Extractor clásico: uso de IA
 - **Pedido:** especificación, pruebas e implementación del extractor.
