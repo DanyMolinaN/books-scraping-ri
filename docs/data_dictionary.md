@@ -22,3 +22,33 @@ Un valor ausente o no interpretable queda vacío.
 | `available_stock`, `number_of_reviews` | entero | Los de la ficha |
 | `image_url` | texto | URL absoluta; la imagen no se descarga |
 | `scraped_at` | fecha y hora UTC | `fetched_at` de M2 |
+
+## `books_llm.csv`
+
+Mismo esquema y orden que `books_classical.csv`. Los campos factuales extraídos por M4 se escriben
+solo cuando su evidencia se verifica contra el HTML original.
+
+## `llm_evidence.jsonl`
+
+Una línea JSON por ficha y campo factual. Las entidades HTML se decodifican antes de comprobar la
+presencia literal de la evidencia y del valor de origen en el fragmento.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `doc_id` | texto | Identificador de la ficha |
+| `field` | texto | Campo factual extraído |
+| `source_value`, `value`, `evidence` | texto | Valor original, valor normalizado y fragmento de soporte |
+| `verified` | booleano | Resultado de la comprobación por código |
+| `model`, `prompt_version` | texto | Modelo local y versión del prompt |
+| `attempts` | entero | Intentos empleados |
+| `temperature`, `seed`, `num_ctx`, `timeout` | número | Parámetros de generación y solicitud |
+
+## `books_enriched.jsonl`
+
+Una línea JSON por ficha con datos inferidos, separados de los hechos de `books_llm.csv`.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `doc_id` | texto | Identificador de la ficha |
+| `topics`, `keywords`, `audience` | lista de textos | Temas, palabras clave y público lector inferidos |
+| `model`, `prompt_version` | texto | Modelo local y versión del prompt |

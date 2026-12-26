@@ -1,6 +1,6 @@
 # M4. Extractor LLM
 
-**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** propuesta, pendiente de acuerdo
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** acordada para implementación
 
 ## Propósito
 
@@ -11,7 +11,8 @@ por código, y generar aparte un enriquecimiento inferencial.
 
 - `data/processed/crawl_log.csv` (M2): filas con `status` igual a `ok`.
 - El HTML local de `data/raw/books/`. Si falta o su SHA-256 no coincide, se informa y no se procesa.
-- Modelo y endpoint local configurados mediante `LLM_MODEL` y `LLM_BASE_URL`, definidos en `.env`.
+- Modelo `qwen2.5:3b` y endpoint local `http://127.0.0.1:11434`, configurados mediante `LLM_MODEL`
+  y `LLM_BASE_URL` en `.env`.
 
 M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 
@@ -45,12 +46,13 @@ no se completa con conocimiento externo.
 
 ## Modelo y validación
 
-- Usar Ollama local en `LLM_BASE_URL` y el modelo de `LLM_MODEL`; registrar el nombre y versión
-  exactos del modelo.
+- Usar Ollama local en `LLM_BASE_URL` y `qwen2.5:3b` de `LLM_MODEL`; registrar el nombre y versión
+  del modelo.
 - Solicitar salida JSON estructurada y validarla con modelos Pydantic antes de escribir los archivos.
-- Usar `temperature=0`, una semilla fija y un valor explícito de `num_ctx`.
-- Reintentar como máximo 3 veces por ficha ante JSON o esquema inválido. Si Ollama no responde,
-  detener el proceso con un error explícito.
+- Usar `temperature=0`, `seed=42` y `num_ctx=8192`.
+- Aplicar timeout de 120 segundos, hasta 3 intentos por ficha y esperas de 1 y 2 segundos entre
+  reintentos ante JSON, esquema o evidencia inválidos. Si Ollama no responde, detener el proceso con
+  un error explícito.
 - Mantener `--limit N` para ejecutar sobre una muestra pequeña.
 - Reanudar solo resultados cuyo SHA-256 de entrada, modelo y versión de prompt coincidan.
 
@@ -97,7 +99,7 @@ medirá ese tipo de error.
 - [ ] El enriquecimiento se guarda únicamente en `books_enriched.jsonl`.
 - [ ] Las pruebas simulan Ollama, Pydantic y sus respuestas; no abren conexiones externas.
 - [ ] La limpieza del HTML, si existe, está documentada y preserva los atributos requeridos.
-- [ ] El modelo, semilla, temperatura y `num_ctx` quedan registrados por campo.
+- [ ] Se registra el modelo, semilla, temperatura, `num_ctx` y timeout.
 
 ## Casos de prueba previstos
 
@@ -106,13 +108,13 @@ evidencia real con otro valor, entidad `&#39;`, campo ausente, precio de otro li
 instrucciones, HTML reducido con atributos preservados, hash distinto y reanudación con modelo o
 prompt diferente.
 
-## Por acordar antes de programar
+## Acuerdos previos a la implementación
 
-- Nombre y versión exactos del modelo local de Ollama.
-- Que un campo sin evidencia verificada quede vacío.
-- Timeout y espera entre reintentos.
-- Confirmar que `topics`, `keywords` y `audience` satisfacen la interfaz de M6.
-- La versión de Pydantic se fija al añadirla con `uv add` durante la implementación.
+- Dany y José Luis acordaron usar Ollama local y mantener las inferencias separadas para M6.
+- Modelo inicial: `qwen2.5:3b`; timeout 120 s; máximo 3 intentos con esperas de 1 y 2 s.
+- Un campo sin evidencia verificada queda vacío. `topics`, `keywords` y `audience` se guardan en
+  `books_enriched.jsonl` y no se mezclan con los hechos de M3.
+- Pydantic se fija a la versión declarada en `pyproject.toml`.
 
 ## Interfaz con otros módulos
 

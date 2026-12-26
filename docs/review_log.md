@@ -68,5 +68,6 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   decodificar entidades HTML y enriquecimiento separado como inferencia.
 - **Verificación:** contrastada con README, M2/M3 y los requisitos compartidos por Dany. No se ejecutó
   el modelo ni se implementó código.
-- **Pendiente:** acordar modelo exacto, timeout/espera y la interfaz de enriquecimiento con M6 antes
-  de programar.
+- **Acuerdo de Dany y José Luis:** usar `qwen2.5:3b` local; timeout de 120 s; máximo 3 intentos con
+  esperas de 1 y 2 s; evidencia inválida deja el campo vacío; inferencias separadas para M6.
+- **Implementación:** `pydantic==2.14.4` añadido y baseline verificado; modelo aún no ejecutado.
