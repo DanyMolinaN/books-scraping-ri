@@ -358,3 +358,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Por acordar:** `description` sale del HTML sin el LLM, aunque el enunciado pide los diez atributos
   en el esquema; idioma del enriquecimiento.
 - **Decisión:** pendiente de José Luis.
+### M5. Entregables: notebook y notas de anotación
+- **Pedido:** completar lo que falta de M5 según el enunciado.
+- **Herramienta:** Claude.
+- **Implementado:** notebook que invoca `src/`, plantilla de notas de anotación y limitaciones de la
+  muestra en la especificación.
+- **Verificado:** el notebook se ejecutó sin gold y con un gold ficticio temporal, solo para comprobar
+  que corre; no se guardó ningún resultado. No se probó con las fichas originales.
+- **Pendiente:** gold standard, acordar las reglas de comparación, análisis de errores y conclusiones.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
