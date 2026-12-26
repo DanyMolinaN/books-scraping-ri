@@ -30,6 +30,7 @@ def test_informe_resume_metricas_y_errores(tmp_path):
     assert "| Exactitud global | 100.0% | 90.0% |" in informe
     assert "| LLM | d1 | price | omitted | 10.00 |" in informe
     assert "150.000 (1 fichas)" in informe
+    assert "la del LLM cubre 1 de 1 fichas" in informe
     assert "xychart-beta" in informe
     assert "--robustez" in informe
 

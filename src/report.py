@@ -164,6 +164,13 @@ def build(data_dir: Path = Path("data")) -> str:
         [[label, *(value(name) for name in NOMBRES)] for label, value in summary],
     )
 
+    lines += [
+        f"Las latencias no son comparables ficha a ficha: la del LLM cubre {len(llm)} de "
+        f"{len(sample)} fichas (transcrita de la terminal, sin el enriquecimiento) y la del "
+        f"clásico, {len(classical)}.",
+        "",
+    ]
+
     unverified, answered = _evidence_rate(data_dir, sample)
     if answered:
         lines += [
