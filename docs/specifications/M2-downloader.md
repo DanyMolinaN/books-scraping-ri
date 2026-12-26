@@ -1,6 +1,6 @@
 # M2. Downloader
 
-**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** en curso
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** revisado por José Luis el 2026-12-25, con correcciones pendientes ([#10](https://github.com/DanyMolinaN/books-scraping-ri/issues/10))
 
 ## Propósito
 
@@ -48,9 +48,19 @@ M3 y M4 leen `data/raw/books/` y `data/processed/crawl_log.csv` usando `doc_id`,
 
 ## Criterios de aceptación
 
-- [ ] Se guardan los bytes originales de cada HTML válido.
-- [ ] El registro incluye SHA-256, tamaño y ruta del archivo.
-- [ ] Las descargas completas pueden reanudarse sin repetir solicitudes válidas.
-- [ ] Un archivo alterado se vuelve a descargar.
-- [ ] Las respuestas inválidas no dejan HTML en `data/raw/books/`.
-- [ ] Las restricciones de `robots.txt` impiden la descarga.
+- [x] Se guardan los bytes originales de cada HTML válido.
+- [x] El registro incluye SHA-256, tamaño y ruta del archivo.
+- [x] Las descargas completas pueden reanudarse sin repetir solicitudes válidas.
+- [x] Un archivo alterado se vuelve a descargar.
+- [x] Las respuestas inválidas no dejan HTML en `data/raw/books/`.
+- [x] Las restricciones de `robots.txt` impiden la descarga.
+
+## Revisión
+
+**Decisión:** solicitar cambios. Los criterios anteriores se cumplen con pruebas simuladas, pero hay
+cuatro casos que fallan, marcados `xfail` en `tests/test_downloader_revision.py`:
+
+1. Un `doc_id` con `../` escribe fuera de `data/raw/books`.
+2. Un `--limit` negativo recorta el manifiesto y reporta 100 %.
+3. Sin `urls.csv` termina como 0/0 sin explicar la causa.
+4. Si `--force` falla, el log marca error sobre una copia que sigue siendo válida.
