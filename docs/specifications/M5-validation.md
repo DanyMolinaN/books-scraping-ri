@@ -80,6 +80,7 @@ Si falta un archivo, una columna o hay un `doc_id` repetido, M5 se detiene con u
 ## Por acordar
 
 - Reglas de comparación de esta propuesta.
-- Muestra: semilla sobre el listado ordenado por `doc_id`, sin las fichas usadas para desarrollar.
+- Muestra: `--sortear` usa la semilla 42 sobre `urls.csv` ordenado por `doc_id`, sin las 5 fichas de
+  desarrollo. Falta revisar que tenga categorías variadas y campos ausentes.
 - M4 no guarda la latencia por documento (solo la imprime): hace falta registrarla.
 - Cómo se define «valor sin evidencia» para M3, que no produce evidencias.

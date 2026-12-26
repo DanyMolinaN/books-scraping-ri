@@ -301,3 +301,9 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** `tests/test_validation.py` con un ejemplo calculado a mano, sin red. No se ejecutó con
   un gold standard real.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Validación: sorteo de la muestra
+- **Pedido:** script para sortear las 50 fichas.
+- **Herramienta:** Claude.
+- **Verificado:** prueba de reproducibilidad y exclusión, sin red. La muestra no se ha guardado en el repo.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

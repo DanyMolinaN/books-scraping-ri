@@ -1,6 +1,7 @@
 """M5: compara las salidas de M3 y M4 con el gold standard."""
 
 import argparse
+import random
 import unicodedata
 from collections import Counter
 from decimal import Decimal, InvalidOperation
@@ -21,6 +22,15 @@ CAMPOS = [
     "image_url",
 ]
 EXTRACTORES = {"classical": "books_classical.csv", "llm": "books_llm.csv"}
+# Fichas usadas para ajustar selectores y prompts: no pueden entrar en la muestra.
+DESARROLLO = {
+    "8496bf8dba16cd78",
+    "9ce5c6cb27802209",
+    "098db6c284fd1cae",
+    "e4d2875a79dec790",
+    "11d15c9a1da0e8a2",
+}
+SEMILLA = 42
 NUMERICOS = {"price", "rating", "available_stock", "number_of_reviews"}
 COLUMNAS = [
     "extractor",
@@ -131,11 +141,30 @@ def run(data_dir: Path = Path("data")) -> list[dict]:
     return rows
 
 
+def draw_sample(data_dir: Path = Path("data"), size: int = 50) -> list[str]:
+    """Sortea la muestra sobre urls.csv ordenado por doc_id y la guarda una sola vez."""
+    target = data_dir / "gold_standard" / "sample_50.csv"
+    if target.exists():
+        raise ValueError(f"{target.name} ya existe: la muestra está congelada")
+    urls = _load(data_dir / "processed" / "urls.csv", ["source_url"])
+    candidates = sorted(set(urls) - DESARROLLO)
+    if len(candidates) < size:
+        raise ValueError(f"solo hay {len(candidates)} fichas candidatas")
+    sample = sorted(random.Random(SEMILLA).sample(candidates, size))
+    rows = [{"doc_id": d, "source_url": urls[d]["source_url"]} for d in sample]
+    atomic_write(target, csv_bytes(rows, ["doc_id", "source_url"]))
+    return sample
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="M5: métricas de extracción")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--sortear", action="store_true", help="crear sample_50.csv")
     args = parser.parse_args()
     try:
+        if args.sortear:
+            print(f"Muestra guardada: {len(draw_sample(args.data_dir))} fichas")
+            return 0
         rows = run(args.data_dir)
     except ValueError as error:
         print(error)

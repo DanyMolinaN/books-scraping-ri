@@ -1,7 +1,7 @@
 import pytest
 
 from src.common import atomic_write, csv_bytes, read_csv
-from src.validation import CAMPOS, classify, evaluate, run
+from src.validation import CAMPOS, DESARROLLO, classify, draw_sample, evaluate, run
 
 VACIO = dict.fromkeys(CAMPOS, "")
 
@@ -71,3 +71,19 @@ def test_run_rechaza_un_gold_incompleto_o_repetido(tmp_path, gold):
 
     with pytest.raises(ValueError):
         run(tmp_path)
+
+
+def test_sorteo_reproducible_sin_fichas_de_desarrollo(tmp_path):
+    ids = [f"d{i:03}" for i in range(80)] + sorted(DESARROLLO)
+    filas = [{"doc_id": d, "source_url": f"https://x/{d}"} for d in ids]
+    for carpeta, orden in (("a", filas), ("b", filas[::-1])):
+        ruta = tmp_path / carpeta / "processed" / "urls.csv"
+        atomic_write(ruta, csv_bytes(orden, ["doc_id", "source_url"]))
+
+    muestra = draw_sample(tmp_path / "a")
+
+    assert muestra == draw_sample(tmp_path / "b")
+    assert len(set(muestra)) == 50
+    assert not set(muestra) & DESARROLLO
+    with pytest.raises(ValueError):
+        draw_sample(tmp_path / "a")
