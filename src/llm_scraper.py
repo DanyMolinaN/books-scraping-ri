@@ -25,6 +25,8 @@ ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
 MAX_ATTEMPTS = 3
+# Tope de la respuesta: evita que el modelo genere sin fin hasta agotar el timeout.
+MAX_OUTPUT_TOKENS = 2048
 RETRY_DELAYS = (1, 2)
 CSV_FIELDS = [
     "doc_id",
@@ -298,6 +300,7 @@ class OllamaClient:
                 "temperature": 0,
                 "seed": self.seed,
                 "num_ctx": self.num_ctx,
+                "num_predict": MAX_OUTPUT_TOKENS,
             },
         }
         request = Request(
@@ -677,7 +680,8 @@ def run(
                 item
                 for item in prior_by_doc[doc_id]
                 if item.get("input_sha256") == input_sha256
-                and item.get("model") == model
+                # La descripción no usa modelo: si se filtra por modelo, se pierde al reanudar.
+                and item.get("model") == ("" if item.get("field") == "description" else model)
                 and item.get("prompt_version") == PROMPT_VERSION
                 and item.get("cleaning_version") == CLEANING_VERSION
             ]

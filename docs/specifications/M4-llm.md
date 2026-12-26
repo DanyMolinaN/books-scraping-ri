@@ -78,6 +78,8 @@ no cambien el HTML, el modelo, el prompt ni la limpieza. `--retry-failed` repite
 Si ningún intento produjo una respuesta válida, se reintenta siempre. Una ficha sin bloque de
 descripción queda con `status` `absent` y no cuenta como fallo.
 
+La respuesta se limita con `num_predict` 2048; una respuesta cortada cuenta como intento inválido.
+
 ## Extracción determinista de `description`
 
 Se localiza el `<p>` inmediatamente posterior al bloque `div#product_description`, como en el

@@ -270,3 +270,9 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Comparación con M3 (5 fichas):** 4 coinciden. En `098db6c284fd1cae` M4 aceptó solo el nombre del
   archivo de la imagen y generó una URL errónea.
 - **Corrección (Claude):** el valor debe ser el dato entero. Probado sin red; falta repetir con Ollama.
+
+### M4. Reanudación y timeout en la prueba real (`m4-v16`)
+- **Observado por Dany:** dos fichas en 40 y 41 s; la tercera superó 600 s en el segundo intento, con
+  el modelo en GPU.
+- **Corregido (Claude):** al reanudar se perdía la evidencia de `description`; se limita la respuesta
+  con `num_predict`. La causa del timeout (generación sin fin) es una hipótesis por confirmar.

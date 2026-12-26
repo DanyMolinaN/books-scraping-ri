@@ -410,7 +410,12 @@ def test_cliente_ollama_envia_json_schema_y_opciones(monkeypatch):
     assert timeout == 120
     assert body["model"] == "qwen2.5:3b"
     assert body["format"] == OllamaExtractionResponse.model_json_schema()
-    assert body["options"] == {"temperature": 0, "seed": 42, "num_ctx": 8192}
+    assert body["options"] == {
+        "temperature": 0,
+        "seed": 42,
+        "num_ctx": 8192,
+        "num_predict": m4.MAX_OUTPUT_TOKENS,
+    }
     assert resultado.title.value == "valor-title"
 
 
@@ -924,3 +929,16 @@ def test_un_valor_truncado_no_queda_verificado(field, value):
     )
 
     assert normalized[field] == "" and not verified[field] and field in errors
+
+
+def test_reanudar_varias_veces_no_pierde_evidencia_ni_vuelve_a_consultar(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    run(tmp_path, FakeClient(respuesta_extraccion()))
+    evidencia = tmp_path / "processed" / "llm_evidence.jsonl"
+    original = evidencia.read_bytes()
+
+    for _ in range(2):
+        cliente = FakeClient()
+        assert run(tmp_path, cliente) == (1, [])
+        assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 0
+        assert evidencia.read_bytes() == original
