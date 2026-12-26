@@ -53,4 +53,8 @@ Una línea JSON por ficha con datos inferidos, separados de los hechos de `books
 |---|---|---|
 | `doc_id` | texto | Identificador de la ficha |
 | `topics`, `keywords`, `audience` | lista de textos | Temas, palabras clave y público lector inferidos |
-| `model`, `prompt_version` | texto | Modelo local y versión del prompt |
+| `model`, `prompt_version`, `extraction_prompt_version` | texto | Modelo y versiones de los prompts usados |
+| `input_sha256` | texto | Hash del HTML original para reanudar |
+| `attempts` | entero | Intentos empleados |
+| `status`, `error` | texto | Estado y motivo si falla el enriquecimiento |
+| `temperature`, `seed`, `num_ctx`, `timeout` | número | Parámetros de generación y solicitud |

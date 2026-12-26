@@ -115,10 +115,16 @@ class FakeClient:
 
     def generate(self, prompt, response_model):
         self.calls.append((prompt, response_model))
+        if not self.responses and response_model is EnrichmentResponse:
+            return EnrichmentResponse()
         response = self.responses.pop(0)
         if isinstance(response, BaseException):
             raise response
         return response
+
+
+def llamadas_de_tipo(cliente, response_model):
+    return sum(model_type is response_model for _, model_type in cliente.calls)
 
 
 class FakeHttpResponse:
@@ -381,7 +387,7 @@ def test_run_limita_fichas_y_reintenta_respuesta_invalida(tmp_path):
     total, errores = run(tmp_path, cliente, limit=1, sleep=esperas.append)
 
     assert (total, errores) == (1, [])
-    assert len(cliente.calls) == 2
+    assert llamadas_de_tipo(cliente, ExtractionResponse) == 2
     assert esperas == [1]
     with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
         assert [row["doc_id"] for row in csv.DictReader(file)] == ["book-1"]
@@ -398,7 +404,7 @@ def test_run_reintenta_evidencia_invalida_y_solo_guarda_la_valida(tmp_path):
     total, errores = run(tmp_path, cliente, sleep=esperas.append)
 
     assert (total, errores) == (1, [])
-    assert len(cliente.calls) == 2 and esperas == [1]
+    assert llamadas_de_tipo(cliente, ExtractionResponse) == 2 and esperas == [1]
     evidence = [
         json.loads(line)
         for line in (tmp_path / "processed" / "llm_evidence.jsonl")
@@ -468,12 +474,12 @@ def test_run_reanuda_sin_llamar_ollama_si_hash_modelo_y_prompt_coinciden(tmp_pat
 
     modelo_nuevo = FakeClient(respuesta_extraccion(), model="otro-modelo")
     assert run(tmp_path, modelo_nuevo) == (1, [])
-    assert len(modelo_nuevo.calls) == 1
+    assert llamadas_de_tipo(modelo_nuevo, ExtractionResponse) == 1
 
     version_nueva = FakeClient(respuesta_extraccion(), model="otro-modelo")
     monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v2")
     assert run(tmp_path, version_nueva) == (1, [])
-    assert len(version_nueva.calls) == 1
+    assert llamadas_de_tipo(version_nueva, ExtractionResponse) == 1
 
 
 def test_run_no_reutiliza_si_cambia_el_hash(tmp_path):
@@ -493,7 +499,7 @@ def test_run_no_reutiliza_si_cambia_el_hash(tmp_path):
     segundo = FakeClient(respuesta_extraccion())
 
     assert run(tmp_path, segundo) == (1, [])
-    assert len(segundo.calls) == 1
+    assert llamadas_de_tipo(segundo, ExtractionResponse) == 1
 
 
 def test_run_detiene_si_ollama_no_responde(tmp_path):
@@ -502,3 +508,83 @@ def test_run_detiene_si_ollama_no_responde(tmp_path):
 
     with pytest.raises(OllamaUnavailableError):
         run(tmp_path, cliente)
+
+
+def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    enrichment = EnrichmentResponse(topics=["Poetry"], keywords=["friendship"], audience=["Adults"])
+    cliente = FakeClient(respuesta_extraccion(), enrichment)
+
+    assert run(tmp_path, cliente) == (1, [])
+
+    output = tmp_path / "processed" / "books_enriched.jsonl"
+    enriched = json.loads(output.read_text(encoding="utf-8"))
+    assert enriched["doc_id"] == "book-1"
+    assert enriched["topics"] == ["Poetry"]
+    assert enriched["keywords"] == ["friendship"]
+    assert enriched["audience"] == ["Adults"]
+    assert enriched["status"] == "ok" and enriched["attempts"] == 1
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert "topics" not in next(csv.DictReader(file))
+    assert llamadas_de_tipo(cliente, ExtractionResponse) == 1
+    assert llamadas_de_tipo(cliente, EnrichmentResponse) == 1
+    enrichment_prompt = next(
+        prompt for prompt, response_model in cliente.calls if response_model is EnrichmentResponse
+    )
+    assert "Test Book" in enrichment_prompt and "A 'fine' book." in enrichment_prompt
+
+
+def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_path, monkeypatch):
+    crear_entrada(tmp_path, "book-1")
+    esperas = []
+    cliente = FakeClient(
+        respuesta_extraccion(),
+        error_esquema(),
+        EnrichmentResponse(topics=["Poetry"]),
+    )
+
+    assert run(tmp_path, cliente, sleep=esperas.append) == (1, [])
+    assert esperas == [1]
+    enriched_path = tmp_path / "processed" / "books_enriched.jsonl"
+    enriched = json.loads(enriched_path.read_text(encoding="utf-8"))
+    assert enriched["topics"] == ["Poetry"] and enriched["attempts"] == 2
+
+    cached = FakeClient()
+    assert run(tmp_path, cached) == (1, [])
+    assert cached.calls == []
+
+    different_model = FakeClient(
+        respuesta_extraccion(),
+        EnrichmentResponse(),
+        model="otro-modelo",
+    )
+    assert run(tmp_path, different_model) == (1, [])
+    assert llamadas_de_tipo(different_model, EnrichmentResponse) == 1
+
+    new_enrichment_prompt = FakeClient(EnrichmentResponse(), model="otro-modelo")
+    monkeypatch.setattr(m4, "ENRICHMENT_PROMPT_VERSION", "m4-enrichment-v2")
+    assert run(tmp_path, new_enrichment_prompt) == (1, [])
+    assert llamadas_de_tipo(new_enrichment_prompt, ExtractionResponse) == 0
+    assert llamadas_de_tipo(new_enrichment_prompt, EnrichmentResponse) == 1
+
+    new_extraction_prompt = FakeClient(
+        respuesta_extraccion(), EnrichmentResponse(), model="otro-modelo"
+    )
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v2")
+    assert run(tmp_path, new_extraction_prompt) == (1, [])
+    assert llamadas_de_tipo(new_extraction_prompt, ExtractionResponse) == 1
+    assert llamadas_de_tipo(new_extraction_prompt, EnrichmentResponse) == 1
+
+
+def test_run_detiene_ollama_si_falla_al_enriquecer_y_conserva_hechos(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = FakeClient(
+        respuesta_extraccion(),
+        OllamaUnavailableError("Ollama se detuvo"),
+    )
+
+    with pytest.raises(OllamaUnavailableError, match="Ollama"):
+        run(tmp_path, cliente)
+
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert next(csv.DictReader(file))["title"] == "Test Book"

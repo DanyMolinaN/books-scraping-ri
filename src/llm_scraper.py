@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError
 from src.common import atomic_write, csv_bytes, read_csv
 
 PROMPT_VERSION = "m4-v1"
+ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
 CLEANING_VERSION = "literal-strip-v1"
 MAX_ATTEMPTS = 3
 RETRY_DELAYS = (1, 2)
@@ -343,12 +344,68 @@ def _cached_values(
     return {field: by_field[field]["value"] for field in _EVIDENCE_FIELDS}
 
 
-def _write_outputs(processed: Path, books: list[dict], evidence: list[dict]) -> None:
+def _write_outputs(
+    processed: Path, books: list[dict], evidence: list[dict], enriched: list[dict]
+) -> None:
     atomic_write(processed / "books_llm.csv", csv_bytes(books, CSV_FIELDS))
     content = "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in evidence).encode(
         "utf-8"
     )
     atomic_write(processed / "llm_evidence.jsonl", content)
+    enrichment_content = "".join(
+        json.dumps(item, ensure_ascii=False) + "\n" for item in enriched
+    ).encode("utf-8")
+    atomic_write(processed / "books_enriched.jsonl", enrichment_content)
+
+
+def _enrichment_prompt(record: dict[str, str]) -> str:
+    factual_fields = {field: record[field] for field in ("title", "category", "description")}
+    return (
+        "Propón temas, palabras clave y público lector como inferencias, sin modificar "
+        "ni repetir los hechos. Usa únicamente la información factual verificada siguiente; "
+        "si no alcanza, devuelve listas vacías.\n"
+        f"Datos factuales: {json.dumps(factual_fields, ensure_ascii=False)}"
+    )
+
+
+def _cached_enrichment(item: dict, doc_id: str, input_sha256: str, model: str) -> bool:
+    return (
+        item.get("doc_id") == doc_id
+        and item.get("input_sha256") == input_sha256
+        and item.get("model") == model
+        and item.get("prompt_version") == ENRICHMENT_PROMPT_VERSION
+        and item.get("extraction_prompt_version") == PROMPT_VERSION
+        and item.get("status") == "ok"
+    )
+
+
+def _enrichment_record(
+    row: dict[str, str],
+    response: EnrichmentResponse | None,
+    client: ExtractionClient,
+    input_sha256: str,
+    attempts: int,
+    status: str,
+    error: str = "",
+) -> dict:
+    result = response or EnrichmentResponse()
+    return {
+        "doc_id": row["doc_id"],
+        "topics": result.topics,
+        "keywords": result.keywords,
+        "audience": result.audience,
+        "model": client.model,
+        "prompt_version": ENRICHMENT_PROMPT_VERSION,
+        "extraction_prompt_version": PROMPT_VERSION,
+        "input_sha256": input_sha256,
+        "attempts": attempts,
+        "temperature": 0,
+        "seed": client.seed,
+        "num_ctx": client.num_ctx,
+        "timeout": client.timeout,
+        "status": status,
+        "error": error,
+    }
 
 
 def run(
@@ -377,9 +434,12 @@ def run(
     prior_by_doc: dict[str, list[dict]] = {}
     for item in prior_evidence:
         prior_by_doc.setdefault(item.get("doc_id", ""), []).append(item)
+    prior_enriched = _read_evidence(processed / "books_enriched.jsonl")
+    prior_enriched_by_doc = {item.get("doc_id", ""): item for item in prior_enriched}
 
     records: dict[str, dict] = {}
     evidence_by_doc: dict[str, list[dict]] = {}
+    enriched_by_doc: dict[str, dict] = {}
     valid_inputs: dict[str, tuple[dict[str, str], bytes, str]] = {}
     failures = []
     for row in all_rows:
@@ -411,13 +471,21 @@ def run(
                 and item.get("model") == model
                 and item.get("prompt_version") == PROMPT_VERSION
             ]
+            previous_enrichment = prior_enriched_by_doc.get(doc_id)
+            if previous_enrichment and _cached_enrichment(
+                previous_enrichment, doc_id, input_sha256, model
+            ):
+                enriched_by_doc[doc_id] = previous_enrichment
 
     def persist() -> None:
         ordered_records = [records[row["doc_id"]] for row in all_rows if row["doc_id"] in records]
         ordered_evidence = [
             item for row in all_rows for item in evidence_by_doc.get(row["doc_id"], [])
         ]
-        _write_outputs(processed, ordered_records, ordered_evidence)
+        ordered_enrichment = [
+            enriched_by_doc[row["doc_id"]] for row in all_rows if row["doc_id"] in enriched_by_doc
+        ]
+        _write_outputs(processed, ordered_records, ordered_evidence, ordered_enrichment)
 
     for row in target_rows:
         doc_id = row["doc_id"]
@@ -475,6 +543,43 @@ def run(
             }
         if status != "ok":
             failures.append((doc_id, reason))
+
+    for row in target_rows:
+        doc_id = row["doc_id"]
+        if doc_id not in records or doc_id in enriched_by_doc:
+            continue
+        input_data = valid_inputs.get(doc_id)
+        if input_data is None:
+            continue
+        _, _, input_sha256 = input_data
+        prompt = _enrichment_prompt(records[doc_id])
+        response = None
+        reason = ""
+        attempts = 0
+        for attempts in range(1, MAX_ATTEMPTS + 1):
+            try:
+                response = client.generate(prompt, EnrichmentResponse)
+                reason = ""
+                break
+            except (ValidationError, OllamaResponseError) as error:
+                reason = str(error)
+                if attempts < MAX_ATTEMPTS:
+                    sleep(RETRY_DELAYS[attempts - 1])
+            except OllamaUnavailableError:
+                persist()
+                raise
+        status = "ok" if response is not None and not reason else "error"
+        enriched_by_doc[doc_id] = _enrichment_record(
+            row,
+            response,
+            client,
+            input_sha256,
+            attempts,
+            status,
+            reason,
+        )
+        if status != "ok":
+            failures.append((doc_id, f"falló el enriquecimiento: {reason}"))
 
     persist()
     return len(records), failures

@@ -83,3 +83,15 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `xfail`; `uv run ruff check .` y `uv run ruff format --check .`: aprobados.
 - **No ejecutado:** inferencia real con Ollama; las pruebas no usan red ni descargan modelos.
 - **Revisión humana:** pendiente.
+
+### M4. Extractor LLM: enriquecimiento separado
+- **Pedido a la IA:** completar `books_enriched.jsonl` sin mezclar inferencias con los hechos y
+  reanudar por hash, modelo y versión de prompt.
+- **Herramienta:** Copilot SDK en VS Code.
+- **Implementado:** enriquecimiento Pydantic independiente, derivado solo de campos factuales
+  verificados; escritura JSONL aparte, reintentos ante JSON/esquema inválido y caché independiente
+  que también invalida cuando cambia el prompt factual.
+- **Verificado:** `uv run pytest`: 68 aprobadas y 4 `xfail`; `uv run ruff check .` y
+  `uv run ruff format --check .`: aprobados.
+- **No ejecutado:** inferencia real con Ollama; se usaron respuestas simuladas, sin red.
+- **Revisión humana:** pendiente.
