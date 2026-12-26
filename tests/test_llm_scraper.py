@@ -14,6 +14,7 @@ from src.llm_scraper import (
     EnrichmentResponse,
     ExtractionResponse,
     OllamaClient,
+    OllamaExtractionResponse,
     OllamaUnavailableError,
     clean_html,
     normalize_fields,
@@ -24,6 +25,7 @@ from src.llm_scraper import (
 BOOK_HTML = """<!DOCTYPE html><html><head><title>omitido</title></head><body>
 <!-- comentario omitido --><script>script omitido</script><style>.x{}</style>
 <h1>Test Book</h1><a href="category.html">Poetry</a>
+<div id="product_description"><h2>Product Description</h2></div>
 <p>A &#39;fine&#39; book.</p>
 <p class="price_color">£12.50</p><p class="star-rating Three"></p>
 <p>In stock (4 available)</p><td>001234</td><td>0</td>
@@ -56,7 +58,7 @@ def respuesta_extraccion(title="Test Book", title_evidence="<h1>Test Book</h1>")
         "category": {"value": "Poetry", "evidence": '<a href="category.html">Poetry</a>'},
         "description": {
             "value": "A 'fine' book.",
-            "evidence": "A &#39;fine&#39; book.",
+            "evidence": "<p>A &#39;fine&#39; book.</p>",
         },
         "price": {"value": "£12.50", "evidence": '<p class="price_color">£12.50</p>'},
         "rating": {"value": "Three", "evidence": "star-rating Three"},
@@ -121,10 +123,18 @@ class FakeClient:
         response = self.responses.pop(0)
         if isinstance(response, BaseException):
             raise response
+        if callable(response):
+            return response(response_model)
+        if isinstance(response, ExtractionResponse):
+            return response_model.model_validate(
+                response.model_dump(include=set(response_model.model_fields))
+            )
         return response
 
 
 def llamadas_de_tipo(cliente, response_model):
+    if response_model in (ExtractionResponse, OllamaExtractionResponse):
+        return sum(model_type is not EnrichmentResponse for _, model_type in cliente.calls)
     return sum(model_type is response_model for _, model_type in cliente.calls)
 
 
@@ -169,6 +179,16 @@ def test_rechaza_valores_no_textuales():
         ExtractionResponse.model_validate(datos)
 
 
+def test_esquema_ollama_no_solicita_description():
+    datos = campos_factuales()
+    datos.pop("description")
+
+    respuesta = OllamaExtractionResponse.model_validate(datos)
+
+    assert "description" not in OllamaExtractionResponse.model_fields
+    assert "description" not in respuesta.model_dump()
+
+
 def test_enriquecimiento_ausente_se_representa_con_listas_vacias():
     resultado = EnrichmentResponse.model_validate({})
 
@@ -211,10 +231,78 @@ def test_limpieza_es_idempotente():
     assert clean_html(una) == una
 
 
+def test_extrae_descripcion_local_con_evidencia_literal_completa():
+    page = BOOK_HTML.decode().replace(
+        "<p>A &#39;fine&#39; book.</p>",
+        '<p class="description">A &#39;fine&#39; book.</p>',
+    )
+
+    resultado = m4._extract_description(page)
+
+    assert resultado == (
+        "A 'fine' book.",
+        '<p class="description">A &#39;fine&#39; book.</p>',
+    )
+
+
+def test_no_extrae_descripcion_si_falta_el_bloque_de_producto():
+    page = BOOK_HTML.decode().replace(
+        '<div id="product_description">',
+        '<div id="other_section">',
+    )
+
+    assert m4._extract_description(page) is None
+
+
+def test_descripcion_ausente_no_reintenta_ollama(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    html_path = tmp_path / "raw" / "books" / "book-1.html"
+    html = html_path.read_bytes().replace(
+        b'<div id="product_description">',
+        b'<div id="missing_description">',
+    )
+    html_path.write_bytes(html)
+    log_path = tmp_path / "processed" / "crawl_log.csv"
+    with log_path.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    rows[0]["sha256"] = hashlib.sha256(html).hexdigest()
+    with log_path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    cliente = FakeClient(respuesta_extraccion())
+    total, failures = run(tmp_path, cliente)
+
+    assert total == 1 and len(failures) == 1
+    assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 1
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    description = next(item for item in evidence if item["field"] == "description")
+    assert not description["verified"]
+    assert description["attempts"] == 0
+
+
 def test_prompt_exige_citas_html_literales_y_valores_de_origen():
     prompt = m4._prompt("book-1", f"{BASE_URL}book-1/index.html", BOOK_HTML.decode())
 
-    assert "fragmento contiguo más corto" in prompt
+    instructions = prompt.split("HTML reducido:", 1)[0]
+    assert "Los campos requeridos son book_id, title, category, price" in instructions
+    assert "description" not in instructions
+    assert "texto visible del enlace de categoría más profundo" in prompt
+    assert "No devuelvas el href" in prompt
+    retry_prompt = m4._prompt(
+        "book-1",
+        f"{BASE_URL}book-1/index.html",
+        BOOK_HTML.decode(),
+        "title: el valor no aparece dentro de la evidencia",
+    )
+    assert "En el intento anterior" in retry_prompt
+    assert "title" in retry_prompt
     assert "price incluye el símbolo de moneda" in prompt
     assert "rating es la palabra" in prompt
     assert "exactamente el valor relativo" in prompt
@@ -295,7 +383,9 @@ def test_no_asigna_moneda_no_soportada():
 
 
 def test_cliente_ollama_envia_json_schema_y_opciones(monkeypatch):
-    contenido = json.dumps(campos_factuales()).encode()
+    datos = campos_factuales()
+    datos.pop("description")
+    contenido = json.dumps(datos).encode()
     respuesta = json.dumps({"message": {"content": contenido.decode()}}).encode()
     llamadas = []
 
@@ -310,14 +400,15 @@ def test_cliente_ollama_envia_json_schema_y_opciones(monkeypatch):
         timeout=120,
     )
 
-    resultado = cliente.generate("prompt de prueba", ExtractionResponse)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    resultado = cliente.generate("prompt de prueba", OllamaExtractionResponse)
 
     request, timeout = llamadas[0]
     body = json.loads(request.data)
     assert request.full_url == "http://127.0.0.1:11434/api/chat"
     assert timeout == 120
     assert body["model"] == "qwen2.5:3b"
-    assert body["format"] == ExtractionResponse.model_json_schema()
+    assert body["format"] == OllamaExtractionResponse.model_json_schema()
     assert body["options"] == {"temperature": 0, "seed": 42, "num_ctx": 8192}
     assert resultado.title.value == "valor-title"
 
@@ -335,7 +426,7 @@ def test_cliente_ollama_expone_error_de_conexion(monkeypatch):
     cliente = OllamaClient("qwen2.5:3b", "http://localhost:11434")
 
     with pytest.raises(OllamaUnavailableError, match="Ollama"):
-        cliente.generate("prompt", ExtractionResponse)
+        cliente.generate("prompt", OllamaExtractionResponse)
 
 
 def test_cliente_ollama_valida_json_con_pydantic(monkeypatch):
@@ -346,7 +437,7 @@ def test_cliente_ollama_valida_json_con_pydantic(monkeypatch):
     cliente = OllamaClient("qwen2.5:3b", "http://localhost:11434")
 
     with pytest.raises(ValidationError):
-        cliente.generate("prompt", ExtractionResponse)
+        cliente.generate("prompt", OllamaExtractionResponse)
 
 
 def test_run_escribe_csv_evidencia_y_usa_html_limpiado(tmp_path):
@@ -362,6 +453,7 @@ def test_run_escribe_csv_evidencia_y_usa_html_limpiado(tmp_path):
     assert books[0]["price"] == "12.50" and books[0]["currency"] == "GBP"
     assert books[0]["image_url"] == "https://books.toscrape.com/media/book.jpg"
     assert books[0]["scraped_at"] == "2026-12-25T22:00:00+00:00"
+    assert books[0]["description"] == "A 'fine' book."
 
     evidence = [
         json.loads(line)
@@ -382,10 +474,123 @@ def test_run_escribe_csv_evidencia_y_usa_html_limpiado(tmp_path):
         "image_url",
     }
     assert all(item["verified"] for item in evidence)
+    description = next(item for item in evidence if item["field"] == "description")
+    assert description["evidence"] == "<p>A &#39;fine&#39; book.</p>"
+    assert description["candidate_evidence"] == ""
+    assert description["extraction_method"] == "html-structure"
+    assert description["attempts"] == 0
+    assert description["model"] == ""
+    assert description["temperature"] is None
     prompt, model_type = cliente.calls[0]
-    assert model_type is ExtractionResponse
+    assert model_type is OllamaExtractionResponse
+    assert "description" not in prompt.split("HTML reducido:", 1)[0]
     assert "<head>" not in prompt and "<script>" not in prompt
     assert 'src="../../media/book.jpg"' in prompt
+
+
+def test_run_usa_el_valor_literal_si_la_cita_del_modelo_no_es_literal(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    fields = respuesta_extraccion().model_dump()
+    fields["book_id"]["evidence"] = "<tr><th>UPC</th><td>001234</td>"
+    cliente = FakeClient(ExtractionResponse.model_validate(fields))
+
+    total, errores = run(tmp_path, cliente)
+
+    assert (total, errores) == (1, [])
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert next(csv.DictReader(file))["book_id"] == "001234"
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    book_id = next(item for item in evidence if item["field"] == "book_id")
+    assert book_id["evidence"] == "001234"
+    assert book_id["candidate_evidence"] == "<tr><th>UPC</th><td>001234</td>"
+    assert book_id["verified"] and book_id["cleaning_version"] == m4.CLEANING_VERSION
+
+
+def test_rechaza_href_como_valor_de_categoria_aunque_sea_literal():
+    fields = respuesta_extraccion().model_dump()
+    href = "../category/books_1/index.html"
+    fields["category"] = {"value": href, "evidence": href}
+    extraction = ExtractionResponse.model_validate(fields)
+
+    normalized, verified, errors, _ = m4._verified_values(
+        extraction, BOOK_HTML.decode(), f"{BASE_URL}book-1/index.html"
+    )
+
+    assert normalized["category"] == ""
+    assert not verified["category"]
+    assert errors["category"] == "category debe ser texto visible, no un href"
+
+
+def test_rechaza_descripcion_que_solo_cubre_el_inicio_del_parrafo():
+    fields = respuesta_extraccion().model_dump()
+    fields["description"] = {
+        "value": "A 'fine' book.",
+        "evidence": "A 'fine' book.",
+    }
+    page = BOOK_HTML.decode().replace(
+        "<p>A &#39;fine&#39; book.</p>",
+        "<p>A &#39;fine&#39; book. Additional description.</p>",
+    )
+
+    normalized, verified, errors, _ = m4._verified_values(
+        ExtractionResponse.model_validate(fields), page, f"{BASE_URL}book-1/index.html"
+    )
+
+    assert normalized["description"] == ""
+    assert not verified["description"]
+    assert errors["description"].startswith("description solo cubre 14 de ")
+
+
+def test_rechaza_evidencia_de_descripcion_sin_el_elemento_p_completo():
+    fields = respuesta_extraccion().model_dump()
+    fields["description"]["evidence"] = "A &#39;fine&#39; book."
+
+    normalized, verified, errors, _ = m4._verified_values(
+        ExtractionResponse.model_validate(fields),
+        BOOK_HTML.decode(),
+        f"{BASE_URL}book-1/index.html",
+    )
+
+    assert normalized["description"] == ""
+    assert not verified["description"]
+    assert errors["description"] == "evidence debe ser el elemento <p> completo"
+
+
+def test_reintenta_solo_el_campo_llm_invalido_y_conserva_descripcion_local(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    fields = respuesta_extraccion().model_dump()
+    fields["title"] = {"value": "Wrong title", "evidence": "<h1>Test Book</h1>"}
+
+    def reparar(response_model):
+        assert set(response_model.model_fields) == {"title"}
+        return response_model.model_validate(
+            {"title": {"value": "Test Book", "evidence": "<h1>Test Book</h1>"}}
+        )
+
+    cliente = FakeClient(ExtractionResponse.model_validate(fields), reparar)
+
+    assert run(tmp_path, cliente) == (1, [])
+    assert llamadas_de_tipo(cliente, ExtractionResponse) == 2
+    assert set(cliente.calls[1][1].model_fields) == {"title"}
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        book = next(csv.DictReader(file))
+    assert book["description"] == "A 'fine' book."
+    evidence = [
+        json.loads(line)
+        for line in (tmp_path / "processed" / "llm_evidence.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert all(item["verified"] for item in evidence)
+    description = next(item for item in evidence if item["field"] == "description")
+    title = next(item for item in evidence if item["field"] == "title")
+    assert description["attempts"] == 0
+    assert title["attempts"] == 2
 
 
 def test_run_limita_fichas_y_reintenta_respuesta_invalida(tmp_path):
@@ -447,7 +652,8 @@ def test_run_agota_tres_intentos_y_continua_con_la_siguiente_ficha(tmp_path):
         .splitlines()
     ]
     failed = [item for item in evidence if item["doc_id"] == "book-1"]
-    assert all(item["status"] == "error" and item["attempts"] == 3 for item in failed)
+    assert all(item["status"] == "error" for item in failed)
+    assert all(item["attempts"] == (0 if item["field"] == "description" else 3) for item in failed)
 
 
 def test_run_tras_agotar_evidencia_invalida_vacia_solo_el_campo_no_verificado(
@@ -475,6 +681,7 @@ def test_run_tras_agotar_evidencia_invalida_vacia_solo_el_campo_no_verificado(
     assert title["status"] == "error" and not title["verified"]
     assert title["source_value"] == "Libro inventado"
     assert title["evidence"] == "<h1>Test Book</h1>" and title["value"] == ""
+    assert title["candidate_evidence"] == title["evidence"]
     assert title["error"] == "el valor no aparece dentro de la evidencia"
     assert book_id["status"] == "ok" and book_id["verified"]
     assert title["attempts"] == book_id["attempts"] == 3
@@ -494,7 +701,7 @@ def test_run_reanuda_sin_llamar_ollama_si_hash_modelo_y_prompt_coinciden(tmp_pat
     assert llamadas_de_tipo(modelo_nuevo, ExtractionResponse) == 1
 
     version_nueva = FakeClient(respuesta_extraccion(), model="otro-modelo")
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v5")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
     assert run(tmp_path, version_nueva) == (1, [])
     assert llamadas_de_tipo(version_nueva, ExtractionResponse) == 1
 
@@ -525,6 +732,22 @@ def test_run_detiene_si_ollama_no_responde(tmp_path):
 
     with pytest.raises(OllamaUnavailableError):
         run(tmp_path, cliente)
+
+
+def test_run_preserva_salidas_previas_si_ollama_falla_antes_de_procesar(tmp_path, monkeypatch):
+    crear_entrada(tmp_path, "book-1")
+    assert run(tmp_path, FakeClient(respuesta_extraccion())) == (1, [])
+    processed = tmp_path / "processed"
+    previous_outputs = {
+        name: (processed / name).read_bytes()
+        for name in ("books_llm.csv", "llm_evidence.jsonl", "books_enriched.jsonl")
+    }
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
+
+    with pytest.raises(OllamaUnavailableError):
+        run(tmp_path, FakeClient(OllamaUnavailableError("Ollama no respondió")))
+
+    assert {name: (processed / name).read_bytes() for name in previous_outputs} == previous_outputs
 
 
 def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
@@ -587,10 +810,16 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     new_extraction_prompt = FakeClient(
         respuesta_extraccion(), EnrichmentResponse(), model="otro-modelo"
     )
-    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v5")
+    monkeypatch.setattr(m4, "PROMPT_VERSION", "m4-v15")
     assert run(tmp_path, new_extraction_prompt) == (1, [])
     assert llamadas_de_tipo(new_extraction_prompt, ExtractionResponse) == 1
     assert llamadas_de_tipo(new_extraction_prompt, EnrichmentResponse) == 1
+
+    new_cleaning_version = FakeClient(respuesta_extraccion(), EnrichmentResponse())
+    monkeypatch.setattr(m4, "CLEANING_VERSION", "literal-strip-v2")
+    assert run(tmp_path, new_cleaning_version) == (1, [])
+    assert llamadas_de_tipo(new_cleaning_version, ExtractionResponse) == 1
+    assert llamadas_de_tipo(new_cleaning_version, EnrichmentResponse) == 1
 
 
 def test_run_detiene_ollama_si_falla_al_enriquecer_y_conserva_hechos(tmp_path):
