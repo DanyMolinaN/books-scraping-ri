@@ -1171,3 +1171,4 @@ def test_el_prompt_de_enriquecimiento_solo_usa_titulo_y_descripcion():
     )
 
     assert "Titulo" in prompt and "Texto" in prompt and "Categoria-X" not in prompt
+    assert "value en inglés" in prompt and "sin traducir" in prompt

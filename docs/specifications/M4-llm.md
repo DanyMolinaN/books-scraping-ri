@@ -155,7 +155,8 @@ medirá ese tipo de error.
   `description` o vacío) y `verified`.
 - Sin sustento, `main_topic` es nulo y las listas quedan vacías. Máximo cinco por lista.
 - La comprobación demuestra que la cita existe, no que sustente la inferencia: eso se revisa a mano.
-- **Por acordar:** idioma de los valores. El prompt no lo fija todavía.
+- Los valores salen en inglés, como el catálogo (acordado con José Luis); la cita no se traduce. El
+  prompt lo pide, pero el código no lo comprueba: se revisa a mano.
 
 ## Comportamiento
 

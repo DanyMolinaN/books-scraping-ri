@@ -399,3 +399,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** dos casos nuevos (sin JSON válido y timeout) fallaban antes del cambio; 155 pruebas y
   `ruff` pasan, sin red ni Ollama.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Acuerdos con José Luis e idioma del enriquecimiento
+- **Acordado:** el enriquecimiento sale en inglés; `description` se sigue extrayendo sin LLM;
+  `books_enriched.jsonl` usa `main_topic` y `secondary_topics`. Cierra los «por acordar» anteriores.
+- **Herramienta:** Claude.
+- **Corregido:** el prompt de enriquecimiento pide los valores en inglés y la cita sin traducir. Sigue
+  siendo `m4-enrichment-v2` porque el repositorio no tiene resultados generados con v2. El prompt de
+  extracción y `PROMPT_VERSION` no cambian.
+- **No ejecutado:** ninguna corrida con Ollama; el idioma real de la salida está por comprobar.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
