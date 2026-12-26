@@ -409,3 +409,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   extracción y `PROMPT_VERSION` no cambian.
 - **No ejecutado:** ninguna corrida con Ollama; el idioma real de la salida está por comprobar.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Ensayo de la regeneración del enriquecimiento
+- **Herramienta:** Claude.
+- **Verificado:** en una copia desechable, con HTML sustituto para las 50 fichas (SHA-256 ajustados) y
+  un Ollama simulado, se hicieron 49 peticiones y ninguna de extracción; `llm_evidence.jsonl` quedó
+  igual y `books_llm.csv` solo sumó la fila vacía de `2a5a019f5559ce4d`.
+- **No ejecutado:** la corrida real con `qwen2.5:3b` y la descarga del HTML.
