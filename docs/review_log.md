@@ -367,3 +367,52 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   que corre; no se guardó ningún resultado. No se probó con las fichas originales.
 - **Pendiente:** gold standard, acordar las reglas de comparación, análisis de errores y conclusiones.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M4. Correcciones de la revisión de José Luis
+- **Pedido:** corregir los cuatro `xfail` y el comentario del PR #16, sin cambiar la extracción.
+- **Herramienta:** Claude.
+- **Corregido:** las fichas fallidas conservan su fila y no se enriquecen; el timeout de una ficha no
+  detiene la corrida; se registran latencia y tokens; el enriquecimiento (`m4-enrichment-v2`) guarda
+  evidencias y separa la temática principal de las secundarias.
+- **Cambios de contrato, por acordar:** `books_enriched.jsonl` sustituye `topics` por `main_topic` y
+  `secondary_topics`, añade `evidence` y ya no usa `category` como base.
+- **Pruebas:** se quitaron los cuatro `xfail` sin modificar los casos de revisión. En
+  `tests/test_llm_scraper.py` se adaptaron las pruebas del enriquecimiento al esquema nuevo.
+- **Verificado:** pruebas y `ruff`, sin red ni Ollama. El prompt y el esquema de extracción son iguales
+  a los de `main` en las 10 variantes. Las 49 fichas con respuesta se reconstruyen desde su evidencia
+  con los mismos valores. Una corrida simulada sobre las 10 variantes no pidió ninguna extracción.
+- **No ejecutado:** ninguna corrida con Ollama; `data/processed` no se ha regenerado. La latencia y los
+  tokens de la extracción ya hecha no se midieron.
+- **Por acordar:** idioma del enriquecimiento y `description` sin LLM.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Reintento de fichas fallidas solo a petición
+- **Pedido:** que una ficha ya fallida se reintente solo con `--retry-failed`
+  (`2a5a019f5559ce4d` en la muestra).
+- **Herramienta:** Claude.
+- **Error detectado:** una ficha sin ningún valor de origen se volvía a extraer en cada corrida, así
+  que regenerar solo el enriquecimiento habría consultado de nuevo al modelo por su extracción.
+- **Corregido:** si la evidencia compatible tiene los diez campos, se conserva. El enriquecimiento con
+  error se sigue reintentando solo.
+- **Cambio en dos pruebas:** `test_una_ficha_fallida_no_se_enriquece_y_se_puede_reintentar` y
+  `test_un_timeout_no_detiene_las_demas_fichas` ahora pasan `retry_failed=True`.
+- **Verificado:** dos casos nuevos (sin JSON válido y timeout) fallaban antes del cambio; 155 pruebas y
+  `ruff` pasan, sin red ni Ollama.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Acuerdos con José Luis e idioma del enriquecimiento
+- **Acordado:** el enriquecimiento sale en inglés; `description` se sigue extrayendo sin LLM;
+  `books_enriched.jsonl` usa `main_topic` y `secondary_topics`. Cierra los «por acordar» anteriores.
+- **Herramienta:** Claude.
+- **Corregido:** el prompt de enriquecimiento pide los valores en inglés y la cita sin traducir. Sigue
+  siendo `m4-enrichment-v2` porque el repositorio no tiene resultados generados con v2. El prompt de
+  extracción y `PROMPT_VERSION` no cambian.
+- **No ejecutado:** ninguna corrida con Ollama; el idioma real de la salida está por comprobar.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Ensayo de la regeneración del enriquecimiento
+- **Herramienta:** Claude.
+- **Verificado:** en una copia desechable, con HTML sustituto para las 50 fichas (SHA-256 ajustados) y
+  un Ollama simulado, se hicieron 49 peticiones y ninguna de extracción; `llm_evidence.jsonl` quedó
+  igual y `books_llm.csv` solo sumó la fila vacía de `2a5a019f5559ce4d`.
+- **No ejecutado:** la corrida real con `qwen2.5:3b` y la descarga del HTML.

@@ -21,12 +21,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, c
 from src.common import atomic_write, csv_bytes, read_csv
 
 PROMPT_VERSION = "m4-v16"  # también cambia si cambia la verificación
-ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v1"
+ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v2"  # también cambia si cambia la verificación
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
 MAX_ATTEMPTS = 3
 # Tope de la respuesta: evita que el modelo genere sin fin hasta agotar el timeout.
 MAX_OUTPUT_TOKENS = 2048
+MAX_INFERENCES = 5  # por lista
 RETRY_DELAYS = (1, 2)
 CSV_FIELDS = [
     "doc_id",
@@ -221,18 +222,36 @@ class ExtractionResponse(OllamaExtractionResponse):
     description: FieldEvidence
 
 
-class EnrichmentResponse(BaseModel):
-    """Inferencias que se guardan aparte de los hechos extraídos."""
+class Inference(BaseModel):
+    """Valor inferido y cita del título o de la descripción que lo sustenta."""
 
     model_config = ConfigDict(extra="forbid")
 
-    topics: list[StrictStr] = Field(default_factory=list)
-    keywords: list[StrictStr] = Field(default_factory=list)
-    audience: list[StrictStr] = Field(default_factory=list)
+    value: StrictStr
+    evidence: StrictStr
+
+
+class EnrichmentResponse(BaseModel):
+    """Inferencias que se guardan aparte de los hechos extraídos."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        # Obligatorias en el esquema para que el modelo no las omita.
+        json_schema_extra={"required": ["main_topic", "secondary_topics", "keywords", "audience"]},
+    )
+
+    main_topic: Inference | None = None
+    secondary_topics: list[Inference] = Field(default_factory=list)
+    keywords: list[Inference] = Field(default_factory=list)
+    audience: list[Inference] = Field(default_factory=list)
 
 
 class OllamaUnavailableError(RuntimeError):
     """Ollama local no respondió a la solicitud."""
+
+
+class OllamaTimeoutError(RuntimeError):
+    """Ollama está en marcha, pero no respondió a tiempo esta solicitud."""
 
 
 class OllamaResponseError(RuntimeError):
@@ -251,6 +270,7 @@ class InvalidEvidenceError(ValueError):
 class ExtractionClient(Protocol):
     """Interfaz común para el cliente local y su sustituto de pruebas."""
 
+    last_usage: dict[str, int | None] | None
     model: str
     timeout: float
     seed: int
@@ -287,6 +307,7 @@ class OllamaClient:
         self.timeout = timeout
         self.seed = seed
         self.num_ctx = num_ctx
+        self.last_usage: dict[str, int | None] | None = None
 
     def generate(self, prompt: str, response_model: type[ResponseT]) -> ResponseT:
         """Solicita y valida una respuesta JSON con el esquema Pydantic indicado."""
@@ -314,11 +335,20 @@ class OllamaClient:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 result = json.loads(response.read())
+        except TimeoutError as error:
+            # Agotado al leer la respuesta. Un fallo al conectar llega como URLError.
+            raise OllamaTimeoutError(f"Timeout de {self.timeout:g} s: {error}") from error
         except (OSError, URLError) as error:
             raise OllamaUnavailableError(f"Ollama no respondió: {error}") from error
         except json.JSONDecodeError as error:
             raise OllamaResponseError("Ollama devolvió una respuesta HTTP no JSON") from error
 
+        if isinstance(result, dict):
+            # Se anota antes de validar: una respuesta inválida también consume tokens.
+            self.last_usage = {
+                "prompt_tokens": result.get("prompt_eval_count"),
+                "output_tokens": result.get("eval_count"),
+            }
         message = result.get("message") if isinstance(result, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):
@@ -509,6 +539,26 @@ def _evidence_rows(
     return records
 
 
+def _generate[T: BaseModel](
+    client: ExtractionClient, prompt: str, response_model: type[T], usage: list
+) -> T:
+    """Llama al modelo y anota el consumo, también si la respuesta falla."""
+    client.last_usage = None
+    try:
+        return client.generate(prompt, response_model)
+    finally:
+        usage.append(client.last_usage)
+
+
+def _metrics(started: float, usage: list) -> dict[str, float | int | None]:
+    """Latencia de la ficha y tokens de todos sus intentos; null si falta alguno."""
+    metrics: dict[str, float | int | None] = {"latency_s": round(time.monotonic() - started, 3)}
+    for key in ("prompt_tokens", "output_tokens"):
+        counts = [(call or {}).get(key) for call in usage]
+        metrics[key] = None if not counts or None in counts else sum(counts)
+    return metrics
+
+
 def _read_evidence(path: Path) -> list[dict]:
     if not path.is_file():
         return []
@@ -517,28 +567,38 @@ def _read_evidence(path: Path) -> list[dict]:
     ]
 
 
+def _compatible(item: dict, input_sha256: str, model: str) -> bool:
+    """La evidencia salió del mismo HTML, modelo, prompt y limpieza."""
+    # La descripción no usa modelo: si se filtra por modelo, se pierde al reanudar.
+    is_description = item.get("field") == "description"
+    return (
+        item.get("input_sha256") == input_sha256
+        and item.get("model") == ("" if is_description else model)
+        and item.get("prompt_version") == PROMPT_VERSION
+        and item.get("cleaning_version") == CLEANING_VERSION
+        and item.get("extraction_method") == ("html-structure" if is_description else "ollama")
+    )
+
+
+def _book_row(row: dict[str, str], values: dict[str, str] | None = None) -> dict[str, str]:
+    """Fila de books_llm.csv. Sin valores, la ficha fallida queda con los campos vacíos."""
+    return {
+        "doc_id": row["doc_id"],
+        **(values or {}),
+        "source_url": row["source_url"],
+        "scraped_at": row["fetched_at"],
+    }
+
+
 def _cached_values(
     evidence: list[dict], doc_id: str, input_sha256: str, model: str
 ) -> dict[str, str] | None:
     by_field = {
         item["field"]: item
         for item in evidence
-        if item.get("doc_id") == doc_id
-        and item.get("input_sha256") == input_sha256
-        and (
-            item.get("model") == ""
-            if item.get("field") == "description"
-            else item.get("model") == model
-        )
-        and item.get("prompt_version") == PROMPT_VERSION
-        and item.get("cleaning_version") == CLEANING_VERSION
-        and (
-            item.get("extraction_method") == "html-structure"
-            if item.get("field") == "description"
-            else item.get("extraction_method") == "ollama"
-        )
+        if item.get("doc_id") == doc_id and _compatible(item, input_sha256, model)
     }
-    # Sin ningún valor de origen no hubo respuesta válida: se vuelve a intentar.
+    # Sin ningún valor de origen no hubo respuesta válida: no hay nada que reutilizar.
     if not set(_EVIDENCE_FIELDS).issubset(by_field) or not any(
         item["source_value"] for field, item in by_field.items() if field != "description"
     ):
@@ -561,13 +621,66 @@ def _write_outputs(
 
 
 def _enrichment_prompt(record: dict[str, str]) -> str:
-    factual_fields = {field: record[field] for field in ("title", "category", "description")}
+    base = {field: record[field] for field in ("title", "description")}
     return (
-        "Propón temas, palabras clave y público lector como inferencias, sin modificar "
-        "ni repetir los hechos. Usa únicamente la información factual verificada siguiente; "
-        "si no alcanza, devuelve listas vacías.\n"
-        f"Datos factuales: {json.dumps(factual_fields, ensure_ascii=False)}"
+        "Propón la temática principal, hasta cinco temáticas secundarias, hasta cinco palabras "
+        "clave y hasta cinco públicos lectores como inferencias sobre el libro. Usa únicamente "
+        "el título y la descripción siguientes. Cada elemento lleva value y evidence, y evidence "
+        "es una cita literal y corta del título o de la descripción que lo sustenta. Si no hay "
+        "sustento, main_topic es null y las listas quedan vacías. Escribe todos los value en "
+        "inglés; evidence se copia tal como aparece, sin traducir.\n"
+        f"Datos del libro: {json.dumps(base, ensure_ascii=False)}"
     )
+
+
+def _fold(text: str) -> str:
+    return " ".join(_norm(text).split()).casefold()
+
+
+def _quote_source(quote: str, record: dict[str, str]) -> str:
+    """Campo que contiene la cita como palabras completas, o cadena vacía."""
+    quote = _fold(quote)
+    if len(quote) < 3:
+        return ""
+    pattern = rf"(?<!\w){re.escape(quote)}(?!\w)"
+    for field in ("title", "description"):
+        if re.search(pattern, _fold(record[field])):
+            return field
+    return ""
+
+
+def _verified_inferences(response: EnrichmentResponse, record: dict[str, str]) -> dict:
+    """Publica solo lo que cita el texto; todo lo propuesto queda en evidence."""
+    checked: list[dict] = []
+
+    def accept(kind: str, items: list[Inference]) -> list[str]:
+        values: list[str] = []
+        for item in items:
+            value = item.value.strip()
+            source = _quote_source(item.evidence, record)
+            verified = bool(value and source)
+            checked.append(
+                {
+                    "field": kind,
+                    "value": value,
+                    "evidence": item.evidence,
+                    "source": source,
+                    "verified": verified,
+                }
+            )
+            if verified and value not in values and len(values) < MAX_INFERENCES:
+                values.append(value)
+        return values
+
+    main = accept("main_topic", [response.main_topic] if response.main_topic else [])
+    secondary = accept("secondary_topics", response.secondary_topics)
+    return {
+        "main_topic": main[0] if main else None,
+        "secondary_topics": [topic for topic in secondary if topic not in main],
+        "keywords": accept("keywords", response.keywords),
+        "audience": accept("audience", response.audience),
+        "evidence": checked,
+    }
 
 
 def _cached_enrichment(item: dict, doc_id: str, input_sha256: str, model: str) -> bool:
@@ -584,6 +697,7 @@ def _cached_enrichment(item: dict, doc_id: str, input_sha256: str, model: str) -
 
 def _enrichment_record(
     row: dict[str, str],
+    book: dict[str, str],
     response: EnrichmentResponse | None,
     client: ExtractionClient,
     input_sha256: str,
@@ -591,12 +705,9 @@ def _enrichment_record(
     status: str,
     error: str = "",
 ) -> dict:
-    result = response or EnrichmentResponse()
     return {
         "doc_id": row["doc_id"],
-        "topics": result.topics,
-        "keywords": result.keywords,
-        "audience": result.audience,
+        **_verified_inferences(response or EnrichmentResponse(), book),
         "model": client.model,
         "prompt_version": ENRICHMENT_PROMPT_VERSION,
         "extraction_prompt_version": PROMPT_VERSION,
@@ -647,18 +758,27 @@ def run(
     enriched_by_doc: dict[str, dict] = {}
     valid_inputs: dict[str, tuple[dict[str, str], bytes, str]] = {}
     failures = []
+    failed: set[str] = set()  # tienen fila, pero ninguna extracción
+    done: set[str] = set()  # reutilizadas: no se vuelven a consultar
+
+    def keep_failed_row(row: dict[str, str]) -> None:
+        records[row["doc_id"]] = _book_row(row)
+        failed.add(row["doc_id"])
+
     for row in all_rows:
         doc_id = row["doc_id"]
         path = books_dir / Path(row.get("html_path") or "").name
         if not path.is_file():
             if doc_id in target_ids:
                 failures.append((doc_id, "falta el HTML"))
+                keep_failed_row(row)
             continue
         original_bytes = path.read_bytes()
         input_sha256 = hashlib.sha256(original_bytes).hexdigest()
         if input_sha256 != row.get("sha256"):
             if doc_id in target_ids:
                 failures.append((doc_id, "el SHA-256 no coincide"))
+                keep_failed_row(row)
             continue
         valid_inputs[doc_id] = (row, original_bytes, input_sha256)
         cached = _cached_values(prior_by_doc.get(doc_id, []), doc_id, input_sha256, model)
@@ -667,26 +787,27 @@ def run(
             for item in prior_by_doc.get(doc_id, [])
             if item.get("status") == "error"
         ]
-        if cached is not None and errors and retry_failed and doc_id in target_ids:
+        retry = retry_failed and doc_id in target_ids
+        if cached is not None and errors and retry:
             cached = None
+        compatible = [
+            item for item in prior_by_doc.get(doc_id, []) if _compatible(item, input_sha256, model)
+        ]
+        if cached is None and compatible:
+            # Falló antes: conserva su fila y su evidencia aunque --limit no la incluya.
+            keep_failed_row(row)
+            evidence_by_doc[doc_id] = compatible
+            # Con todos los campos registrados, el intento terminó: solo se repite si se pide.
+            if not retry and {item["field"] for item in compatible} >= set(_EVIDENCE_FIELDS):
+                done.add(doc_id)
+                if doc_id in target_ids:
+                    failures.append((doc_id, "; ".join(errors)))
         if cached is not None:
             if errors and doc_id in target_ids:
                 failures.append((doc_id, "; ".join(errors)))
-            records[doc_id] = {
-                "doc_id": doc_id,
-                **cached,
-                "source_url": row["source_url"],
-                "scraped_at": row["fetched_at"],
-            }
-            evidence_by_doc[doc_id] = [
-                item
-                for item in prior_by_doc[doc_id]
-                if item.get("input_sha256") == input_sha256
-                # La descripción no usa modelo: si se filtra por modelo, se pierde al reanudar.
-                and item.get("model") == ("" if item.get("field") == "description" else model)
-                and item.get("prompt_version") == PROMPT_VERSION
-                and item.get("cleaning_version") == CLEANING_VERSION
-            ]
+            records[doc_id] = _book_row(row, cached)
+            done.add(doc_id)
+            evidence_by_doc[doc_id] = compatible
             previous_enrichment = prior_enriched_by_doc.get(doc_id)
             if previous_enrichment and _cached_enrichment(
                 previous_enrichment, doc_id, input_sha256, model
@@ -709,13 +830,14 @@ def run(
 
     for row in target_rows:
         doc_id = row["doc_id"]
-        if doc_id not in valid_inputs or doc_id in records:
+        if doc_id not in valid_inputs or doc_id in done:
             continue
         row, original_bytes, input_sha256 = valid_inputs[doc_id]
         try:
             original_html = original_bytes.decode("utf-8")
         except UnicodeDecodeError as error:
             failures.append((doc_id, f"HTML no válido en UTF-8: {error}"))
+            keep_failed_row(row)
             continue
         print(f"[{target_rows.index(row) + 1}/{len(target_rows)}] {doc_id}", flush=True)
         started = time.monotonic()
@@ -727,6 +849,7 @@ def run(
         reason = "No se obtuvo una extracción válida"
         attempts = 0
         repair_fields: set[str] = set()
+        usage: list = []
         for attempts in range(1, MAX_ATTEMPTS + 1):
             try:
                 response_model = (
@@ -734,7 +857,7 @@ def run(
                     if extraction is not None and repair_fields
                     else OllamaExtractionResponse
                 )
-                response = client.generate(prompt, response_model)
+                response = _generate(client, prompt, response_model, usage)
                 if isinstance(response, OllamaExtractionResponse):
                     if extraction is None:
                         description = _extract_description(original_html)
@@ -797,6 +920,10 @@ def run(
                         "el JSON no cumplió el esquema requerido",
                     )
                     sleep(RETRY_DELAYS[attempts - 1])
+            except OllamaTimeoutError as error:
+                # Sin reintento: con la misma semilla volvería a agotar el tiempo.
+                reason = str(error)
+                break
             except OllamaUnavailableError:
                 persist_partial()
                 print(f"Detenido en {doc_id}, intento {attempts}", flush=True)
@@ -817,44 +944,51 @@ def run(
             evidence_errors,
             accepted_evidence if extraction is not None else {},
         )
-        if extraction is not None:
-            records[doc_id] = {
-                "doc_id": doc_id,
-                **normalized,
-                "source_url": row["source_url"],
-                "scraped_at": row["fetched_at"],
-            }
+        metrics = _metrics(started, usage)
+        for item in evidence_by_doc[doc_id]:
+            item.update(metrics)
+        if extraction is None:
+            keep_failed_row(row)
+        else:
+            records[doc_id] = _book_row(row, normalized)
+            failed.discard(doc_id)
         if status != "ok":
             failures.append((doc_id, reason))
         persist()  # un corte a mitad no pierde las fichas ya procesadas
 
     for row in target_rows:
         doc_id = row["doc_id"]
-        if doc_id not in records or doc_id in enriched_by_doc:
+        if doc_id not in records or doc_id in failed or doc_id in enriched_by_doc:
             continue
         input_data = valid_inputs.get(doc_id)
         if input_data is None:
             continue
         _, _, input_sha256 = input_data
+        started = time.monotonic()
+        usage = []
         prompt = _enrichment_prompt(records[doc_id])
         response = None
         reason = ""
         attempts = 0
         for attempts in range(1, MAX_ATTEMPTS + 1):
             try:
-                response = client.generate(prompt, EnrichmentResponse)
+                response = _generate(client, prompt, EnrichmentResponse, usage)
                 reason = ""
                 break
             except (ValidationError, OllamaResponseError) as error:
                 reason = str(error)
                 if attempts < MAX_ATTEMPTS:
                     sleep(RETRY_DELAYS[attempts - 1])
+            except OllamaTimeoutError as error:
+                reason = str(error)
+                break
             except OllamaUnavailableError:
                 persist_partial()
                 raise
         status = "ok" if response is not None and not reason else "error"
         enriched_by_doc[doc_id] = _enrichment_record(
             row,
+            records[doc_id],
             response,
             client,
             input_sha256,
@@ -862,12 +996,13 @@ def run(
             status,
             reason,
         )
+        enriched_by_doc[doc_id].update(_metrics(started, usage))
         if status != "ok":
             failures.append((doc_id, f"falló el enriquecimiento: {reason}"))
         persist()
 
     persist()
-    return len(records), failures
+    return len(records.keys() - failed), failures
 
 
 def main() -> int:
