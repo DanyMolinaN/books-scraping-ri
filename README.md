@@ -120,6 +120,7 @@ segundos por defecto; en CPU puede necesitar un valor mayor según el modelo.
 uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
 uv run python -m src.classical_scraper  # M3: books_classical.csv (requiere la salida de M2)
 uv run --env-file .env python -m src.llm_scraper --limit 1  # M4: extractor local Ollama
+uv run --env-file .env python -m src.llm_scraper  # corrida completa; reanuda (--retry-failed repite fallos)
 ```
 
 ## Estructura

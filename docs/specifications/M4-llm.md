@@ -71,6 +71,13 @@ conocimiento externo.
 - Reanudar solo resultados cuyo SHA-256 de entrada, modelo, versión del prompt y versión de limpieza
   coincidan.
 
+## Reanudación
+
+Una ficha ya respondida por el modelo no se vuelve a enviar, aunque tenga campos fallidos, mientras
+no cambien el HTML, el modelo, el prompt ni la limpieza. `--retry-failed` repite las que fallaron.
+Si ningún intento produjo una respuesta válida, se reintenta siempre. Una ficha sin bloque de
+descripción queda con `status` `absent` y no cuenta como fallo.
+
 ## Extracción determinista de `description`
 
 Se localiza el `<p>` inmediatamente posterior al bloque `div#product_description`, como en el
@@ -78,8 +85,8 @@ selector de M3 `#product_description + p`. BeautifulSoup aplica `get_text(strip=
 el valor de texto, pero la evidencia se toma como subcadena del HTML original: no se serializa ni se
 reconstruye el elemento. El campo no se solicita a Ollama y registra el método
 `html-structure`, cero intentos, `model` vacío, parámetros de generación nulos y
-`candidate_evidence` vacío. Si falta el bloque o el párrafo, queda vacío y se informa el fallo; no
-se reintenta con el modelo.
+`candidate_evidence` vacío. Si falta el bloque, queda vacío como dato ausente; si el bloque existe sin
+párrafo, se informa el fallo. En ningún caso se reintenta con el modelo.
 
 ## Limpieza del HTML
 

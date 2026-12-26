@@ -381,6 +381,11 @@ def _repair_response_model(fields: set[str]) -> type[BaseModel]:
     )
 
 
+def _lacks_description(value: str, page: str) -> bool:
+    """La ficha no tiene bloque de descripción: es un dato ausente, no un fallo."""
+    return not value and "product_description" not in page
+
+
 def _verified_values(
     extraction: ExtractionResponse, original_html: str, final_url: str
 ) -> tuple[dict[str, str], dict[str, bool], dict[str, str], dict[str, str]]:
@@ -389,6 +394,9 @@ def _verified_values(
     accepted_evidence = {}
     for field in ExtractionResponse.model_fields:
         source = getattr(extraction, field)
+        if field == "description" and _lacks_description(source.value, original_html):
+            accepted_evidence[field] = ""
+            continue
         if field == "description":
             description_error = _description_error(source.value, source.evidence, original_html)
             if description_error:
@@ -408,7 +416,12 @@ def _verified_values(
                 or "la evidencia solo repite el valor, sin contexto"
             )
         accepted_evidence[field] = accepted or source.evidence
-    verified = {field: field not in errors for field in ExtractionResponse.model_fields}
+        if accepted and not normalized[field]:
+            errors[field] = "el valor de origen no se puede normalizar"
+    verified = {
+        field: field not in errors and bool(normalized[field])
+        for field in ExtractionResponse.model_fields
+    }
     normalized = {
         field: value if field == "currency" or verified.get(field, False) else ""
         for field, value in normalized.items()
@@ -439,6 +452,12 @@ def _evidence_rows(
         source = getattr(extraction, source_field, None) if extraction else None
         is_verified = bool(verified.get(field, False))
         uses_model = field != "description"
+        absent = (
+            field == "description"
+            and source is not None
+            and not source.value
+            and field not in field_errors
+        )
         records.append(
             {
                 "doc_id": row["doc_id"],
@@ -460,8 +479,8 @@ def _evidence_rows(
                 "num_ctx": client.num_ctx if uses_model else None,
                 "timeout": client.timeout if uses_model else None,
                 "input_sha256": input_sha256,
-                "status": "ok" if is_verified else "error",
-                "error": (field_errors.get(source_field) or reason) if not is_verified else "",
+                "status": "ok" if is_verified else "absent" if absent else "error",
+                "error": "" if is_verified or absent else field_errors.get(source_field) or reason,
             }
         )
     return records
@@ -490,15 +509,16 @@ def _cached_values(
         )
         and item.get("prompt_version") == PROMPT_VERSION
         and item.get("cleaning_version") == CLEANING_VERSION
-        and item.get("status") == "ok"
-        and item.get("verified") is True
         and (
             item.get("extraction_method") == "html-structure"
             if item.get("field") == "description"
             else item.get("extraction_method") == "ollama"
         )
     }
-    if not set(_EVIDENCE_FIELDS).issubset(by_field):
+    # Sin ningún valor de origen no hubo respuesta válida: se vuelve a intentar.
+    if not set(_EVIDENCE_FIELDS).issubset(by_field) or not any(
+        item["source_value"] for field, item in by_field.items() if field != "description"
+    ):
         return None
     return {field: by_field[field]["value"] for field in _EVIDENCE_FIELDS}
 
@@ -574,6 +594,7 @@ def run(
     client: ExtractionClient | None = None,
     *,
     limit: int | None = None,
+    retry_failed: bool = False,
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[int, list[tuple[str, str]]]:
     """Extrae fichas locales y reanuda solo resultados compatibles."""
@@ -618,7 +639,16 @@ def run(
             continue
         valid_inputs[doc_id] = (row, original_bytes, input_sha256)
         cached = _cached_values(prior_by_doc.get(doc_id, []), doc_id, input_sha256, model)
+        errors = [
+            f"{item['field']}: {item['error']}"
+            for item in prior_by_doc.get(doc_id, [])
+            if item.get("status") == "error"
+        ]
+        if cached is not None and errors and retry_failed and doc_id in target_ids:
+            cached = None
         if cached is not None:
+            if errors and doc_id in target_ids:
+                failures.append((doc_id, "; ".join(errors)))
             records[doc_id] = {
                 "doc_id": doc_id,
                 **cached,
@@ -710,7 +740,7 @@ def run(
                 normalized, verified, evidence_errors, accepted_evidence = _verified_values(
                     extraction, original_html, row["final_url"]
                 )
-                if not all(verified.values()):
+                if evidence_errors:
                     repair_fields = {
                         field
                         for field in evidence_errors
@@ -745,9 +775,7 @@ def run(
                 persist_partial()
                 raise
 
-        status = (
-            "ok" if extraction is not None and all(verified.values()) and not reason else "error"
-        )
+        status = "ok" if extraction is not None and not reason else "error"
         evidence_by_doc[doc_id] = _evidence_rows(
             row,
             extraction,
@@ -818,6 +846,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="M4: extracción factual con Ollama local")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--limit", type=int, help="procesa solo las primeras N fichas")
+    parser.add_argument(
+        "--retry-failed", action="store_true", help="repite las fichas con campos fallidos"
+    )
     args = parser.parse_args()
     model = os.environ.get("LLM_MODEL", "").strip()
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
@@ -832,6 +863,7 @@ def main() -> int:
             args.data_dir,
             OllamaClient(model, base_url, timeout=timeout),
             limit=args.limit,
+            retry_failed=args.retry_failed,
         )
     except (
         FileNotFoundError,

@@ -31,9 +31,9 @@ solo cuando su evidencia se verifica contra el HTML original.
 ## `llm_evidence.jsonl`
 
 Una línea JSON por ficha y campo factual. Las entidades HTML se decodifican antes de comprobar la
-presencia literal de la evidencia y del valor de origen en el fragmento. Si la cita propuesta por el
-modelo no es literal, `source_value` puede servir como evidencia únicamente si aparece literalmente
-en el HTML decodificado, salvo para `description`, que exige su evidencia `<p>` completa.
+presencia literal de la evidencia y del valor de origen en el fragmento. La cita debe incluir
+contexto: repetir solo el valor no basta. Si no es literal, el código recupera el fragmento del HTML
+que le corresponde o, si el valor aparece una sola vez, la línea que lo contiene.
 
 Para `description`, `source_value` contiene solo el texto interior íntegro del párrafo y `evidence`
 debe coincidir con el elemento `<p>` completo del HTML original. Este campo no se obtiene con Ollama.
@@ -53,7 +53,7 @@ debe coincidir con el elemento `<p>` completo del HTML original. Este campo no s
 | `attempts` | entero | Intentos de Ollama; cero para la descripción determinista |
 | `temperature`, `seed`, `num_ctx`, `timeout` | número o nulo | Parámetros de generación; nulos para `description` |
 | `input_sha256` | texto | Hash del HTML original, usado para validar la reanudación |
-| `status`, `error` | texto | Estado y razón específica de rechazo de la evidencia del campo |
+| `status`, `error` | texto | `ok`, `error` o `absent` (la ficha no tiene descripción) y el motivo del rechazo |
 
 ## `books_enriched.jsonl`
 

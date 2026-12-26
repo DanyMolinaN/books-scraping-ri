@@ -274,7 +274,7 @@ def test_descripcion_ausente_no_reintenta_ollama(tmp_path):
     cliente = FakeClient(respuesta_extraccion())
     total, failures = run(tmp_path, cliente)
 
-    assert total == 1 and len(failures) == 1
+    assert total == 1 and not failures
     assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 1
     evidence = [
         json.loads(line)
@@ -284,6 +284,7 @@ def test_descripcion_ausente_no_reintenta_ollama(tmp_path):
     ]
     description = next(item for item in evidence if item["field"] == "description")
     assert not description["verified"]
+    assert description["status"] == "absent"
     assert description["attempts"] == 0
 
 
@@ -885,3 +886,26 @@ def test_una_interrupcion_conserva_las_fichas_terminadas(tmp_path):
 
     csv_parcial = (tmp_path / "processed" / "books_llm.csv").read_text(encoding="utf-8")
     assert "book-1" in csv_parcial and "book-2" not in csv_parcial
+
+
+def test_reanuda_fichas_con_campos_fallidos_y_solo_repite_si_se_pide(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    mala = respuesta_extraccion(title="Otro", title_evidence="no existe")
+    run(tmp_path, FakeClient(mala, mala, mala), sleep=lambda s: None)
+
+    total, errores = run(tmp_path, FakeClient(), sleep=lambda s: None)
+    assert total == 1 and errores[0][0] == "book-1"
+
+    buena = FakeClient(respuesta_extraccion())
+    assert run(tmp_path, buena, retry_failed=True, sleep=lambda s: None) == (1, [])
+
+
+def test_un_valor_que_no_se_puede_normalizar_no_queda_verificado():
+    fields = respuesta_extraccion().model_dump()
+    fields["rating"] = {"value": "star-rating", "evidence": '<p class="star-rating Three">'}
+
+    _, verified, errors, _ = m4._verified_values(
+        ExtractionResponse.model_validate(fields), BOOK_HTML.decode(), BASE_URL
+    )
+
+    assert not verified["rating"] and "rating" in errors

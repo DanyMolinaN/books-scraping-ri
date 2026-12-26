@@ -250,3 +250,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude.
 - **Problema:** una cita inventada se sustituía por el propio valor y quedaba verificada.
 - **Verificado:** pruebas simuladas y `ruff`. `m4-v15` no se ha ejecutado con un modelo real.
+
+### M4. Reanudación y descripción ausente
+- **Pedido:** verificar y completar M4.
+- **Herramienta:** Claude.
+- **Problemas reproducidos:** las fichas con un campo fallido se reenviaban en cada reanudación y un
+  libro sin descripción contaba como error.
+- **Verificado:** pruebas simuladas y `ruff`. No se ejecutó un modelo real.
