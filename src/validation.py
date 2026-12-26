@@ -131,6 +131,9 @@ def _load_gold(data_dir: Path, ids: list[str]) -> dict[str, dict[str, str]]:
     gold = _load(data_dir / "gold_standard" / "gold_extraction.csv", CAMPOS)
     if unannotated := [doc_id for doc_id in ids if doc_id not in gold]:
         raise ValueError(f"fichas de la muestra sin anotar: {len(unannotated)}")
+    # Toda ficha tiene UPC y título: si faltan ambos, la fila es la plantilla sin llenar.
+    if blank := [d for d in ids if not (gold[d]["book_id"].strip() or gold[d]["title"].strip())]:
+        raise ValueError(f"filas del gold sin llenar: {len(blank)}")
     return gold
 
 
@@ -163,7 +166,7 @@ def draw_sample(data_dir: Path = Path("data"), size: int = 50) -> list[str]:
     return sample
 
 
-def run_robustness(data_dir: Path = Path("data")) -> list[dict]:
+def run_robustness(data_dir: Path = Path("data"), outputs: Path | None = None) -> list[dict]:
     """Compara las 10 fichas originales con sus variantes y escribe robustness.csv."""
     variants = data_dir / "variantes" / "processed"
     ids = list(_load(variants / "crawl_log.csv", []))
@@ -171,7 +174,7 @@ def run_robustness(data_dir: Path = Path("data")) -> list[dict]:
 
     rows = []
     for extractor, name in EXTRACTORES.items():
-        original = _load(data_dir / "muestra" / "processed" / name, CAMPOS)
+        original = _load((outputs or data_dir / "processed") / name, CAMPOS)
         modified = _load(variants / name, CAMPOS)
         changes = compare(evaluate(ids, gold, original), evaluate(ids, gold, modified))
         rows += [{"extractor": extractor, **row} for row in changes]
@@ -197,7 +200,7 @@ def main() -> int:
             print(f"Preparadas: {total} originales y {changed} variantes")
             return 0
         if args.robustez:
-            for row in run_robustness(args.data_dir):
+            for row in run_robustness(args.data_dir, args.salidas):
                 if row["field"] == "global":
                     print(f"{row['extractor']}: delta de exactitud {row['delta']:+.3f}")
             return 0

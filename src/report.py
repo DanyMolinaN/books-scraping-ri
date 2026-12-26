@@ -6,11 +6,26 @@ import statistics
 import time
 from pathlib import Path
 
+from bs4 import BeautifulSoup
+
 from src.classical_scraper import extract
 from src.common import atomic_write, read_csv
 from src.validation import CAMPOS, EXTRACTORES, classify, run
 
 NOMBRES = {"classical": "Clásico", "llm": "LLM"}
+# Elemento del HTML del que sale cada campo (los mismos selectores de M3).
+SELECTORES = {
+    "book_id": 'table.table-striped th:-soup-contains("UPC") + td',
+    "title": "div.product_main h1",
+    "category": "ul.breadcrumb li:nth-of-type(3) a",
+    "description": "#product_description + p",
+    "price": "div.product_main p.price_color",
+    "currency": "div.product_main p.price_color",
+    "rating": "div.product_main p.star-rating",
+    "available_stock": "div.product_main p.availability",
+    "number_of_reviews": 'table.table-striped th:-soup-contains("Number of reviews") + td',
+    "image_url": "#product_gallery img",
+}
 
 
 def _table(header: list[str], rows: list[list]) -> list[str]:
@@ -69,13 +84,19 @@ def _evidence_rate(data_dir: Path, sample: list[str]) -> tuple[int, int]:
     return sum(not item["verified"] for item in answered), len(answered)
 
 
-def _html_line(data_dir: Path, doc_id: str, value: str) -> str:
+def _html_line(data_dir: Path, doc_id: str, field: str) -> str:
+    """Fragmento del HTML que corresponde al campo, en una línea; vacío si no está."""
     path = data_dir / "raw" / "books" / f"{doc_id}.html"
-    if value and path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if value in line:
-                return line.strip()[:200]
-    return ""
+    if not path.is_file():
+        return ""
+    soup = BeautifulSoup(path.read_bytes(), "html.parser", from_encoding="utf-8")
+    node = soup.select_one(SELECTORES[field])
+    if node is None:
+        return ""
+    # En la tabla se cita la fila entera, para que se vea qué dato es.
+    if node.name == "td":
+        node = node.parent
+    return " ".join(str(node).split())[:200]
 
 
 def _errors(data_dir: Path, sample: list[str], limit: int = 10) -> list[list]:
@@ -93,7 +114,7 @@ def _errors(data_dir: Path, sample: list[str], limit: int = 10) -> list[list]:
                 if kind == "correct":
                     continue
                 cells = [NOMBRES[extractor], doc_id, field, kind, expected[:60], got[:60]]
-                html = _html_line(data_dir, doc_id, expected or got)
+                html = _html_line(data_dir, doc_id, field)
                 cells.append(f"`{html}`" if html else "revisar la ficha")
                 groups.setdefault((field, extractor), []).append(
                     [str(c).replace("|", "\\|").replace("\n", " ") for c in cells]
@@ -142,6 +163,13 @@ def build(data_dir: Path = Path("data")) -> str:
         ["Métrica", *NOMBRES.values()],
         [[label, *(value(name) for name in NOMBRES)] for label, value in summary],
     )
+
+    lines += [
+        f"Las latencias no son comparables ficha a ficha: la del LLM cubre {len(llm)} de "
+        f"{len(sample)} fichas (transcrita de la terminal, sin el enriquecimiento) y la del "
+        f"clásico, {len(classical)}.",
+        "",
+    ]
 
     unverified, answered = _evidence_rate(data_dir, sample)
     if answered:

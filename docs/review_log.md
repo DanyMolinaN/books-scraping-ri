@@ -328,3 +328,23 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** prueba con datos sintéticos. No se ejecutó con el gold standard real. Las latencias
   del LLM son una transcripción parcial (20 de 50) de la terminal.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M5. Revisión de Dany (PR #19)
+- **Herramienta:** Claude.
+- **Verificado:** 116 pruebas y `ruff` pasan. Casos propios en `tests/test_validation_revision.py`.
+- **Hallazgos:** `--robustez` necesita `data/muestra/processed`, que Git ignora; se acepta un gold sin
+  llenar; la evidencia HTML de los errores puede ser una línea ajena; las latencias del LLM son 20 de
+  50. No existe aún `gold_extraction.csv`.
+- **Decisión:** pendiente de Dany.
+
+### M5. Correcciones de la revisión de Dany
+- **Pedido:** corregir los dos `xfail` y las tres observaciones del comentario en el PR #19.
+- **Herramienta:** Claude.
+- **Corregido:** `--robustez` lee los originales de `data/processed`; se rechazan las filas del gold sin
+  `book_id` ni `title`; la evidencia HTML se toma del elemento de cada campo; el informe declara la
+  cobertura de las latencias. No se volvió a medir el LLM.
+- **Cambio en un caso de revisión:** `_html_line` ahora recibe el campo y no el valor, así que se adaptó
+  la prueba de evidencia de Dany.
+- **Verificado:** pruebas y `ruff`, sin red ni Ollama. No se ejecutó con un gold standard real.
+- **Pendiente:** número de Issue de M5 y `gold_extraction.csv`; M5 sigue en curso.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.

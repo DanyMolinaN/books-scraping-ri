@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import pytest
 
 from src.common import atomic_write, csv_bytes
-from src.report import build
+from src.report import _html_line, build
 from src.validation import CAMPOS
 
 VACIO = dict.fromkeys(CAMPOS, "")
@@ -28,6 +30,7 @@ def test_informe_resume_metricas_y_errores(tmp_path):
     assert "| Exactitud global | 100.0% | 90.0% |" in informe
     assert "| LLM | d1 | price | omitted | 10.00 |" in informe
     assert "150.000 (1 fichas)" in informe
+    assert "la del LLM cubre 1 de 1 fichas" in informe
     assert "xychart-beta" in informe
     assert "--robustez" in informe
 
@@ -35,3 +38,11 @@ def test_informe_resume_metricas_y_errores(tmp_path):
 def test_informe_exige_el_gold(tmp_path):
     with pytest.raises(ValueError):
         build(tmp_path)
+
+
+@pytest.mark.parametrize("campo", CAMPOS)
+def test_la_evidencia_existe_para_cada_campo(tmp_path, campo):
+    ficha = (Path(__file__).parent / "fixtures" / "ficha.html").read_bytes()
+    atomic_write(tmp_path / "raw" / "books" / "d1.html", ficha)
+
+    assert _html_line(tmp_path, "d1", campo)
