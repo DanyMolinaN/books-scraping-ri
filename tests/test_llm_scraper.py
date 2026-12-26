@@ -953,3 +953,30 @@ def test_locate_literal_no_se_dispara_con_espacios_y_etiquetas():
 
     assert m4._locate_literal(cita, pagina) == ""
     assert time.perf_counter() - inicio < 2
+
+
+def test_una_ficha_fallida_no_se_enriquece_y_se_puede_reintentar(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    fallida = FakeClient(error_esquema(), error_esquema(), error_esquema())
+
+    total, errores = run(tmp_path, fallida, sleep=lambda _: None)
+
+    assert total == 0 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(fallida, EnrichmentResponse) == 0
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        fila = next(csv.DictReader(file))
+    vacios = set(m4.CSV_FIELDS) - {"doc_id", "source_url", "scraped_at"}
+    assert all(fila[campo] == "" for campo in vacios)
+
+    assert run(tmp_path, FakeClient(respuesta_extraccion())) == (1, [])
+
+
+def test_limit_no_borra_la_fila_de_una_ficha_fallida(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(respuesta_extraccion(), error_esquema(), error_esquema(), error_esquema())
+    run(tmp_path, cliente, sleep=lambda _: None)
+
+    run(tmp_path, FakeClient(), limit=1)
+
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert [fila["doc_id"] for fila in csv.DictReader(file)] == ["book-1", "book-2"]

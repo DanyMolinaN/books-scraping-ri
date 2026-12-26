@@ -29,7 +29,6 @@ def test_el_upc_conserva_los_ceros_al_reanudar(tmp_path):
     assert read_csv(tmp_path / "processed" / "books_llm.csv")[0]["book_id"] == "001234"
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: una fila por ficha aunque falle")
 def test_una_ficha_fallida_conserva_su_fila(tmp_path):
     crear_entrada(tmp_path, "d1")
     errores = [OllamaResponseError("sin JSON")] * 3

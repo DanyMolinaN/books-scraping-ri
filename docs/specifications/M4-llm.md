@@ -135,6 +135,9 @@ medirá ese tipo de error.
 - Un campo sin evidencia verificada queda vacío.
 - El JSONL conserva la cita original del modelo como `candidate_evidence`; si se usa un fragmento
   recuperado, ambas cadenas quedan registradas. Ningún campo no verificado pasa al CSV.
+- `books_llm.csv` tiene una fila por ficha procesada. Si no hubo ninguna extracción (respuesta
+  inválida, HTML ausente, alterado o no UTF-8), solo lleva `doc_id`, `source_url` y `scraped_at`. No
+  se enriquece y la siguiente corrida la reintenta. El total de «extraídas» no la cuenta.
 - Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
 - Los errores se registran sin incluir secretos.
 - `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.

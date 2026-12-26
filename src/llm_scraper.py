@@ -517,26 +517,36 @@ def _read_evidence(path: Path) -> list[dict]:
     ]
 
 
+def _compatible(item: dict, input_sha256: str, model: str) -> bool:
+    """La evidencia salió del mismo HTML, modelo, prompt y limpieza."""
+    # La descripción no usa modelo: si se filtra por modelo, se pierde al reanudar.
+    is_description = item.get("field") == "description"
+    return (
+        item.get("input_sha256") == input_sha256
+        and item.get("model") == ("" if is_description else model)
+        and item.get("prompt_version") == PROMPT_VERSION
+        and item.get("cleaning_version") == CLEANING_VERSION
+        and item.get("extraction_method") == ("html-structure" if is_description else "ollama")
+    )
+
+
+def _book_row(row: dict[str, str], values: dict[str, str] | None = None) -> dict[str, str]:
+    """Fila de books_llm.csv. Sin valores, la ficha fallida queda con los campos vacíos."""
+    return {
+        "doc_id": row["doc_id"],
+        **(values or {}),
+        "source_url": row["source_url"],
+        "scraped_at": row["fetched_at"],
+    }
+
+
 def _cached_values(
     evidence: list[dict], doc_id: str, input_sha256: str, model: str
 ) -> dict[str, str] | None:
     by_field = {
         item["field"]: item
         for item in evidence
-        if item.get("doc_id") == doc_id
-        and item.get("input_sha256") == input_sha256
-        and (
-            item.get("model") == ""
-            if item.get("field") == "description"
-            else item.get("model") == model
-        )
-        and item.get("prompt_version") == PROMPT_VERSION
-        and item.get("cleaning_version") == CLEANING_VERSION
-        and (
-            item.get("extraction_method") == "html-structure"
-            if item.get("field") == "description"
-            else item.get("extraction_method") == "ollama"
-        )
+        if item.get("doc_id") == doc_id and _compatible(item, input_sha256, model)
     }
     # Sin ningún valor de origen no hubo respuesta válida: se vuelve a intentar.
     if not set(_EVIDENCE_FIELDS).issubset(by_field) or not any(
@@ -647,18 +657,27 @@ def run(
     enriched_by_doc: dict[str, dict] = {}
     valid_inputs: dict[str, tuple[dict[str, str], bytes, str]] = {}
     failures = []
+    failed: set[str] = set()  # tienen fila, pero ninguna extracción
+    done: set[str] = set()  # reutilizadas: no se vuelven a consultar
+
+    def keep_failed_row(row: dict[str, str]) -> None:
+        records[row["doc_id"]] = _book_row(row)
+        failed.add(row["doc_id"])
+
     for row in all_rows:
         doc_id = row["doc_id"]
         path = books_dir / Path(row.get("html_path") or "").name
         if not path.is_file():
             if doc_id in target_ids:
                 failures.append((doc_id, "falta el HTML"))
+                keep_failed_row(row)
             continue
         original_bytes = path.read_bytes()
         input_sha256 = hashlib.sha256(original_bytes).hexdigest()
         if input_sha256 != row.get("sha256"):
             if doc_id in target_ids:
                 failures.append((doc_id, "el SHA-256 no coincide"))
+                keep_failed_row(row)
             continue
         valid_inputs[doc_id] = (row, original_bytes, input_sha256)
         cached = _cached_values(prior_by_doc.get(doc_id, []), doc_id, input_sha256, model)
@@ -669,24 +688,19 @@ def run(
         ]
         if cached is not None and errors and retry_failed and doc_id in target_ids:
             cached = None
+        compatible = [
+            item for item in prior_by_doc.get(doc_id, []) if _compatible(item, input_sha256, model)
+        ]
+        if cached is None and compatible:
+            # Falló antes: conserva su fila y su evidencia aunque --limit no la incluya.
+            keep_failed_row(row)
+            evidence_by_doc[doc_id] = compatible
         if cached is not None:
             if errors and doc_id in target_ids:
                 failures.append((doc_id, "; ".join(errors)))
-            records[doc_id] = {
-                "doc_id": doc_id,
-                **cached,
-                "source_url": row["source_url"],
-                "scraped_at": row["fetched_at"],
-            }
-            evidence_by_doc[doc_id] = [
-                item
-                for item in prior_by_doc[doc_id]
-                if item.get("input_sha256") == input_sha256
-                # La descripción no usa modelo: si se filtra por modelo, se pierde al reanudar.
-                and item.get("model") == ("" if item.get("field") == "description" else model)
-                and item.get("prompt_version") == PROMPT_VERSION
-                and item.get("cleaning_version") == CLEANING_VERSION
-            ]
+            records[doc_id] = _book_row(row, cached)
+            done.add(doc_id)
+            evidence_by_doc[doc_id] = compatible
             previous_enrichment = prior_enriched_by_doc.get(doc_id)
             if previous_enrichment and _cached_enrichment(
                 previous_enrichment, doc_id, input_sha256, model
@@ -709,13 +723,14 @@ def run(
 
     for row in target_rows:
         doc_id = row["doc_id"]
-        if doc_id not in valid_inputs or doc_id in records:
+        if doc_id not in valid_inputs or doc_id in done:
             continue
         row, original_bytes, input_sha256 = valid_inputs[doc_id]
         try:
             original_html = original_bytes.decode("utf-8")
         except UnicodeDecodeError as error:
             failures.append((doc_id, f"HTML no válido en UTF-8: {error}"))
+            keep_failed_row(row)
             continue
         print(f"[{target_rows.index(row) + 1}/{len(target_rows)}] {doc_id}", flush=True)
         started = time.monotonic()
@@ -817,20 +832,18 @@ def run(
             evidence_errors,
             accepted_evidence if extraction is not None else {},
         )
-        if extraction is not None:
-            records[doc_id] = {
-                "doc_id": doc_id,
-                **normalized,
-                "source_url": row["source_url"],
-                "scraped_at": row["fetched_at"],
-            }
+        if extraction is None:
+            keep_failed_row(row)
+        else:
+            records[doc_id] = _book_row(row, normalized)
+            failed.discard(doc_id)
         if status != "ok":
             failures.append((doc_id, reason))
         persist()  # un corte a mitad no pierde las fichas ya procesadas
 
     for row in target_rows:
         doc_id = row["doc_id"]
-        if doc_id not in records or doc_id in enriched_by_doc:
+        if doc_id not in records or doc_id in failed or doc_id in enriched_by_doc:
             continue
         input_data = valid_inputs.get(doc_id)
         if input_data is None:
@@ -867,7 +880,7 @@ def run(
         persist()
 
     persist()
-    return len(records), failures
+    return len(records.keys() - failed), failures
 
 
 def main() -> int:
