@@ -116,6 +116,7 @@ class FakeClient:
         self.timeout = 120
         self.seed = 42
         self.num_ctx = 8192
+        self.last_usage = None
         self.calls = []
 
     def generate(self, prompt, response_model):
@@ -1025,3 +1026,68 @@ def test_sin_conexion_con_ollama_si_detiene_la_corrida(monkeypatch, fallo):
 
     with pytest.raises(OllamaUnavailableError):
         OllamaClient("qwen2.5:3b", "http://127.0.0.1:11434").generate("x", OllamaExtractionResponse)
+
+
+class ClienteConConsumo(FakeClient):
+    def generate(self, prompt, response_model):
+        self.last_usage = {"prompt_tokens": 100, "output_tokens": 10}
+        return super().generate(prompt, response_model)
+
+
+def leer_jsonl(ruta):
+    return [json.loads(linea) for linea in ruta.read_text(encoding="utf-8").splitlines()]
+
+
+def test_suma_los_tokens_de_todos_los_intentos_de_la_ficha(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = ClienteConConsumo(error_esquema(), respuesta_extraccion())
+
+    run(tmp_path, cliente, sleep=lambda _: None)
+
+    evidencia = leer_jsonl(tmp_path / "processed" / "llm_evidence.jsonl")
+    assert {(e["prompt_tokens"], e["output_tokens"]) for e in evidencia} == {(200, 20)}
+    assert all(e["latency_s"] >= 0 for e in evidencia)
+    enriquecida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert (enriquecida["prompt_tokens"], enriquecida["output_tokens"]) == (100, 10)
+
+
+def test_sin_dato_de_consumo_los_tokens_quedan_nulos(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+
+    run(tmp_path, FakeClient(respuesta_extraccion()))
+
+    evidencia = leer_jsonl(tmp_path / "processed" / "llm_evidence.jsonl")
+    assert {(e["prompt_tokens"], e["output_tokens"]) for e in evidencia} == {(None, None)}
+
+
+def test_reanudar_no_inventa_metricas_en_evidencia_antigua(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    run(tmp_path, FakeClient(respuesta_extraccion()))
+    ruta = tmp_path / "processed" / "llm_evidence.jsonl"
+    antigua = [
+        {k: v for k, v in e.items() if k not in ("latency_s", "prompt_tokens", "output_tokens")}
+        for e in leer_jsonl(ruta)
+    ]
+    ruta.write_text("".join(json.dumps(e) + "\n" for e in antigua), encoding="utf-8")
+
+    run(tmp_path, FakeClient())
+
+    assert leer_jsonl(ruta) == antigua
+
+
+def test_el_cliente_lee_los_tokens_de_ollama(monkeypatch):
+    datos = campos_factuales()
+    datos.pop("description")
+    cuerpo = {
+        "message": {"content": json.dumps(datos)},
+        "prompt_eval_count": 1234,
+        "eval_count": 56,
+    }
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda *a, **k: FakeHttpResponse(json.dumps(cuerpo).encode())
+    )
+    cliente = OllamaClient("qwen2.5:3b", "http://127.0.0.1:11434")
+
+    cliente.generate("x", OllamaExtractionResponse)
+
+    assert cliente.last_usage == {"prompt_tokens": 1234, "output_tokens": 56}

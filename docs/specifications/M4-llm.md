@@ -30,6 +30,13 @@ M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 configuración del modelo en los campos de Ollama; para la descripción determinista, los parámetros
 quedan nulos y `model` vacío.
 
+Ambos JSONL registran `latency_s`, `prompt_tokens` y `output_tokens` por ficha. La latencia es de
+reloj, incluye preparación, reintentos, esperas y validación, y excluye la descarga. Los tokens suman
+los intentos (`prompt_eval_count` y `eval_count` de Ollama) y quedan nulos si falta alguno. En
+`llm_evidence.jsonl` son los de la extracción y se repiten en las diez líneas de la ficha, así que no
+se suman por línea; en `books_enriched.jsonl` son los del enriquecimiento. Las líneas de corridas
+anteriores no tienen estas claves: no se midió y no se rellena.
+
 `books_llm.csv` contiene hechos extraídos. `books_enriched.jsonl` contiene inferencias y no se
 mezcla con los campos factuales.
 

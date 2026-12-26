@@ -255,6 +255,7 @@ class InvalidEvidenceError(ValueError):
 class ExtractionClient(Protocol):
     """Interfaz común para el cliente local y su sustituto de pruebas."""
 
+    last_usage: dict[str, int | None] | None
     model: str
     timeout: float
     seed: int
@@ -291,6 +292,7 @@ class OllamaClient:
         self.timeout = timeout
         self.seed = seed
         self.num_ctx = num_ctx
+        self.last_usage: dict[str, int | None] | None = None
 
     def generate(self, prompt: str, response_model: type[ResponseT]) -> ResponseT:
         """Solicita y valida una respuesta JSON con el esquema Pydantic indicado."""
@@ -326,6 +328,12 @@ class OllamaClient:
         except json.JSONDecodeError as error:
             raise OllamaResponseError("Ollama devolvió una respuesta HTTP no JSON") from error
 
+        if isinstance(result, dict):
+            # Se anota antes de validar: una respuesta inválida también consume tokens.
+            self.last_usage = {
+                "prompt_tokens": result.get("prompt_eval_count"),
+                "output_tokens": result.get("eval_count"),
+            }
         message = result.get("message") if isinstance(result, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):
@@ -514,6 +522,26 @@ def _evidence_rows(
             }
         )
     return records
+
+
+def _generate[T: BaseModel](
+    client: ExtractionClient, prompt: str, response_model: type[T], usage: list
+) -> T:
+    """Llama al modelo y anota el consumo, también si la respuesta falla."""
+    client.last_usage = None
+    try:
+        return client.generate(prompt, response_model)
+    finally:
+        usage.append(client.last_usage)
+
+
+def _metrics(started: float, usage: list) -> dict[str, float | int | None]:
+    """Latencia de la ficha y tokens de todos sus intentos; null si falta alguno."""
+    metrics: dict[str, float | int | None] = {"latency_s": round(time.monotonic() - started, 3)}
+    for key in ("prompt_tokens", "output_tokens"):
+        counts = [(call or {}).get(key) for call in usage]
+        metrics[key] = None if not counts or None in counts else sum(counts)
+    return metrics
 
 
 def _read_evidence(path: Path) -> list[dict]:
@@ -749,6 +777,7 @@ def run(
         reason = "No se obtuvo una extracción válida"
         attempts = 0
         repair_fields: set[str] = set()
+        usage: list = []
         for attempts in range(1, MAX_ATTEMPTS + 1):
             try:
                 response_model = (
@@ -756,7 +785,7 @@ def run(
                     if extraction is not None and repair_fields
                     else OllamaExtractionResponse
                 )
-                response = client.generate(prompt, response_model)
+                response = _generate(client, prompt, response_model, usage)
                 if isinstance(response, OllamaExtractionResponse):
                     if extraction is None:
                         description = _extract_description(original_html)
@@ -843,6 +872,9 @@ def run(
             evidence_errors,
             accepted_evidence if extraction is not None else {},
         )
+        metrics = _metrics(started, usage)
+        for item in evidence_by_doc[doc_id]:
+            item.update(metrics)
         if extraction is None:
             keep_failed_row(row)
         else:
@@ -860,13 +892,15 @@ def run(
         if input_data is None:
             continue
         _, _, input_sha256 = input_data
+        started = time.monotonic()
+        usage = []
         prompt = _enrichment_prompt(records[doc_id])
         response = None
         reason = ""
         attempts = 0
         for attempts in range(1, MAX_ATTEMPTS + 1):
             try:
-                response = client.generate(prompt, EnrichmentResponse)
+                response = _generate(client, prompt, EnrichmentResponse, usage)
                 reason = ""
                 break
             except (ValidationError, OllamaResponseError) as error:
@@ -889,6 +923,7 @@ def run(
             status,
             reason,
         )
+        enriched_by_doc[doc_id].update(_metrics(started, usage))
         if status != "ok":
             failures.append((doc_id, f"falló el enriquecimiento: {reason}"))
         persist()

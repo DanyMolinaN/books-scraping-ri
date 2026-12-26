@@ -54,6 +54,8 @@ debe coincidir con el elemento `<p>` completo del HTML original. Este campo no s
 | `temperature`, `seed`, `num_ctx`, `timeout` | número o nulo | Parámetros de generación; nulos para `description` |
 | `input_sha256` | texto | Hash del HTML original, usado para validar la reanudación |
 | `status`, `error` | texto | `ok`, `error` o `absent` (la ficha no tiene descripción) y el motivo del rechazo |
+| `latency_s` | decimal | Segundos de la extracción de la ficha; se repite en sus diez líneas. Sin la clave: no se midió |
+| `prompt_tokens`, `output_tokens` | entero o nulo | Tokens de todos los intentos de la ficha; nulo si Ollama no los informó en alguno |
 
 ## `books_enriched.jsonl`
 
@@ -68,3 +70,4 @@ Una línea JSON por ficha con datos inferidos, separados de los hechos de `books
 | `attempts` | entero | Intentos empleados |
 | `status`, `error` | texto | Estado y motivo si falla el enriquecimiento |
 | `temperature`, `seed`, `num_ctx`, `timeout` | número | Parámetros de generación y solicitud |
+| `latency_s`, `prompt_tokens`, `output_tokens` | número o nulo | Latencia y tokens del enriquecimiento de la ficha |

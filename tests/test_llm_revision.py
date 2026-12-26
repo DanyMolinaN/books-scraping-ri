@@ -62,7 +62,6 @@ def test_el_enriquecimiento_guarda_evidencias(tmp_path):
     assert any("evidence" in clave for clave in json.loads(texto.splitlines()[0]))
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: registrar la latencia por documento")
 def test_se_registra_la_latencia_por_ficha(tmp_path):
     crear_entrada(tmp_path, "d1")
 
