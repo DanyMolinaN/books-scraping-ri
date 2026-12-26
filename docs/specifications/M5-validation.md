@@ -83,7 +83,8 @@ informe.
 
 ## Errores
 
-Si falta un archivo, una columna o hay un `doc_id` repetido, M5 se detiene con un mensaje claro.
+Si falta un archivo, una columna, hay un `doc_id` repetido o una fila del gold no tiene `book_id` ni
+`title`, M5 se detiene con un mensaje claro.
 
 ## Criterios de aceptación
 

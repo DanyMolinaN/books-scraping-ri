@@ -131,6 +131,9 @@ def _load_gold(data_dir: Path, ids: list[str]) -> dict[str, dict[str, str]]:
     gold = _load(data_dir / "gold_standard" / "gold_extraction.csv", CAMPOS)
     if unannotated := [doc_id for doc_id in ids if doc_id not in gold]:
         raise ValueError(f"fichas de la muestra sin anotar: {len(unannotated)}")
+    # Toda ficha tiene UPC y título: si faltan ambos, la fila es la plantilla sin llenar.
+    if blank := [d for d in ids if not (gold[d]["book_id"].strip() or gold[d]["title"].strip())]:
+        raise ValueError(f"filas del gold sin llenar: {len(blank)}")
     return gold
 
 

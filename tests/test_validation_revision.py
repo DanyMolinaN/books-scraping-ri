@@ -28,7 +28,6 @@ def test_una_ficha_sin_fila_sigue_en_el_denominador():
     assert (total["evaluated"], total["omitted"], total["execution_errors"]) == (10, 1, 1)
 
 
-@pytest.mark.xfail(strict=True, reason="una plantilla sin llenar se acepta como anotada")
 def test_rechaza_filas_del_gold_sin_anotar(tmp_path):
     fila = {"doc_id": "d1", **VACIO, "title": "A"}
     archivos = {
