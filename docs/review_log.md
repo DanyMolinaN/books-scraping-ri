@@ -51,10 +51,14 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Resultado:** Dany integró el PR #7 el 2026-12-25. No dejó comentarios, casos de prueba propios ni una
   aprobación registrada en GitHub.
 
-### M4. Extractor LLM: propuesta de especificación
-- **Pedido:** preparar la especificación de M4 porque no se encontró `0001-especificacion-m4.patch`.
-- **Herramienta:** Copilot.
-- **Propuesta:** contrato para `books_llm.csv`, evidencia JSONL, lectura local de HTML validado y pruebas
-  simuladas sin red; proveedor, modelo y enriquecimiento quedan pendientes de acuerdo entre Dany y José Luis.
-- **Verificación:** revisión del README, `.env.example`, configuración de pruebas y contratos de M3.
-- **Estado:** propuesta pendiente de acuerdo; no se implementó código.
+### M4. Extractor LLM: especificación
+- **Pedido:** abrir M4 con una especificación acordada antes de programar.
+- **Fuente:** parche `docs(llm): proponer la especificación de M4` compartido por Dany; adaptado en la
+  rama M4 para reflejar el estado actual de M2 y el Issue #12.
+- **Requisitos:** Ollama local, JSON validado con Pydantic, `temperature=0`, semilla fija, `num_ctx`
+  explícito, máximo de 3 intentos ante respuesta inválida, evidencia por campo verificada tras
+  decodificar entidades HTML y enriquecimiento separado como inferencia.
+- **Verificación:** contrastada con README, M2/M3 y los requisitos compartidos por Dany. No se ejecutó
+  el modelo ni se implementó código.
+- **Pendiente:** acordar modelo exacto, timeout/espera y la interfaz de enriquecimiento con M6 antes
+  de programar.

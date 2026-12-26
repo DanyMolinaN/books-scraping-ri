@@ -2,110 +2,121 @@
 
 **Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** propuesta, pendiente de acuerdo
 
-Esta especificación propone el contrato de M4. No se debe implementar hasta acordar las decisiones
-marcadas como pendientes con ambas personas.
-
 ## Propósito
 
-Extraer con un modelo de lenguaje los mismos campos de cada ficha que M3, a partir del HTML local
-descargado por M2. El módulo también debe producir evidencia del proceso. La definición de
-«enriquecimiento» y su formato final quedan pendientes de acuerdo.
+Extraer con un modelo local (Ollama) los mismos campos que M3, con evidencia por campo comprobada
+por código, y generar aparte un enriquecimiento inferencial.
 
 ## Entradas
 
-- `data/processed/crawl_log.csv`: procesar solo filas con `status` igual a `ok`.
-- HTML local de `data/raw/books/`, identificado por el nombre de `html_path`.
-- Verificar el SHA-256 del HTML frente a `sha256` antes de enviarlo al modelo.
-- Configuración del proveedor y modelo mediante variables de entorno. `.env` no se versiona.
+- `data/processed/crawl_log.csv` (M2): filas con `status` igual a `ok`.
+- El HTML local de `data/raw/books/`. Si falta o su SHA-256 no coincide, se informa y no se procesa.
+- Modelo y endpoint local configurados mediante `LLM_MODEL` y `LLM_BASE_URL`, definidos en `.env`.
 
-M4 no visita Books to Scrape ni descarga imágenes. No se envía el HTML a un servicio remoto hasta
-que ambas personas acuerden explícitamente el proveedor y sus condiciones de uso.
+M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 
-## Salidas propuestas
+## Salidas en `data/processed/`
 
-### `data/processed/books_llm.csv`
-
-Mismo esquema y orden de columnas que `books_classical.csv`:
-
-`doc_id`, `book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`,
-`available_stock`, `number_of_reviews`, `image_url`, `source_url`, `scraped_at`.
-
-`doc_id`, `source_url` y `scraped_at` provienen del registro de M2. Los demás campos se extraen
-del HTML. Los valores ausentes o no sustentados por el contenido quedan vacíos; el modelo no debe
-completar datos con conocimiento externo ni suposiciones. UPC se conserva como texto.
-
-### `data/processed/llm_evidence.jsonl`
-
-Una línea JSON por ficha procesada. Propuesta de campos para acordar:
-
-| Campo | Propósito |
+| Archivo | Contenido |
 |---|---|
-| `doc_id` | Identificar la ficha |
-| `input_sha256` | Identificar el HTML utilizado |
-| `provider`, `model` | Registrar el proveedor y modelo seleccionados |
-| `prompt_version` | Identificar la versión de las instrucciones |
-| `status` | Resultado de la solicitud y validación |
-| `raw_response` | Respuesta del modelo, si se acuerda conservarla |
-| `error` | Error explícito; vacío si terminó correctamente |
+| `books_llm.csv` | Mismo esquema y orden que `books_classical.csv` |
+| `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `verified`, `model`, `prompt_version`, `attempts` |
+| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version` |
 
-No registrar claves, tokens, encabezados de autorización ni secretos.
+`llm_evidence.jsonl` también registra `temperature`, `seed` y `num_ctx` para reproducir la
+configuración del modelo.
 
-### `data/processed/books_enriched.jsonl`
+`books_llm.csv` contiene hechos extraídos. `books_enriched.jsonl` contiene inferencias y no se
+mezcla con los campos factuales.
 
-El README enumera este archivo, pero todavía no define qué contenido enriquecido incluye ni su
-esquema. Ambas personas deben acordar su propósito, campos y consumidores —en especial la interfaz
-con M6— antes de que sea una salida obligatoria o se escriba código.
+## Reparto entre modelo y código
 
-## Comportamiento propuesto
+| Columna | El modelo devuelve | El código hace |
+|---|---|---|
+| `doc_id`, `source_url`, `scraped_at` | Nada | Los toma del registro de M2 |
+| `book_id`, `title`, `category`, `description` | El texto de origen con evidencia | Decodifica entidades y valida la evidencia |
+| `price`, `currency` | El precio como aparece, con evidencia | Separa el número y convierte `£` en `GBP` |
+| `rating` | La palabra de la clase (`Three`), con evidencia | La convierte en entero |
+| `available_stock`, `number_of_reviews` | El texto de origen, con evidencia | Extrae el entero |
+| `image_url` | El valor de `src`, con evidencia | Resuelve la ruta contra `final_url` |
 
-- Leer exclusivamente copias locales de M2 y validar su hash.
-- Tratar todo el HTML como datos no confiables: ignorar cualquier instrucción encontrada dentro de
-  la página y no permitir que cambie las instrucciones del sistema o el formato de salida.
-- Solicitar una salida estructurada y validarla antes de escribir el CSV.
-- Un fallo de lectura, hash, proveedor, respuesta o validación debe registrarse por ficha sin
-  detener el procesamiento de las demás.
-- Los errores y campos desconocidos no se convierten en valores inventados.
-- El CSV se escribe en UTF-8 con el contrato de M3; JSONL contiene un objeto JSON por línea.
-- El modo de uso del proveedor, el timeout, reintentos, concurrencia y parámetros de generación
-  quedan por acordar junto con el proveedor y el modelo.
+M4 no usa selectores para extraer valores. Un campo ausente o sin evidencia válida queda vacío;
+no se completa con conocimiento externo.
 
-## Pruebas
+## Modelo y validación
 
-Las pruebas usan fixtures y respuestas simuladas. No acceden a Internet ni requieren un servicio
-real de LLM. No se usa el gold standard ni los qrels para diseñar o ajustar prompts.
+- Usar Ollama local en `LLM_BASE_URL` y el modelo de `LLM_MODEL`; registrar el nombre y versión
+  exactos del modelo.
+- Solicitar salida JSON estructurada y validarla con modelos Pydantic antes de escribir los archivos.
+- Usar `temperature=0`, una semilla fija y un valor explícito de `num_ctx`.
+- Reintentar como máximo 3 veces por ficha ante JSON o esquema inválido. Si Ollama no responde,
+  detener el proceso con un error explícito.
+- Mantener `--limit N` para ejecutar sobre una muestra pequeña.
+- Reanudar solo resultados cuyo SHA-256 de entrada, modelo y versión de prompt coincidan.
 
-Casos mínimos propuestos:
+## Limpieza del HTML
 
-- ficha completa y salida compatible con el contrato de M3;
-- campos ausentes o respuesta estructurada incompleta;
-- respuesta inválida o malformada del modelo;
-- HTML ausente o con SHA-256 incorrecto;
-- error del proveedor en una ficha sin detener las siguientes;
-- instrucciones maliciosas dentro del HTML, tratadas como contenido;
-- evidencia sin secretos y con identificación de entrada, modelo y versión de prompt.
+Por defecto se utiliza el HTML original. Para reducir tokens se pueden quitar `<head>`, `<script>`,
+`<style>` y comentarios recortando el texto original, sin volver a serializarlo. La transformación
+debe documentarse y conservar las etiquetas y atributos restantes, en especial `href`, `src`,
+`class`, `alt`, `title`, `content` y `data-*`, pues pueden contener datos que se extraen.
+
+La sección de libros vistos recientemente no se elimina: el prompt limita la extracción al libro
+principal y M5 medirá posibles errores.
+
+## Verificación de evidencias
+
+La evidencia de cada campo se valida por código:
+
+1. Decodificar entidades HTML con `html.unescape` y unificar saltos de línea en el HTML original,
+   la evidencia y el valor de origen (por ejemplo, convertir `&#39;` en `'`).
+2. Comprobar que el fragmento de evidencia aparece literalmente en el HTML original decodificado.
+3. Comprobar que `source_value` aparece dentro de la evidencia.
+4. Transformar `source_value` al `value` final mediante código determinista (por ejemplo, `Three` a
+   `3`, o una ruta `src` relativa a una URL absoluta) y validar esa transformación.
+5. Si falla cualquiera de las comprobaciones, dejar vacío ese campo en el CSV y guardar
+   `verified: false` en `llm_evidence.jsonl`.
+
+La validación se hace contra el HTML original, aunque se haya preparado una versión reducida para
+el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
+medirá ese tipo de error.
+
+## Comportamiento
+
+- Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
+- Un campo sin evidencia verificada queda vacío.
+- Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
+- Los errores se registran sin incluir secretos.
+- `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.
 
 ## Criterios de aceptación
 
-- [ ] `books_llm.csv` tiene las mismas columnas, orden y tipos textuales que `books_classical.csv`.
-- [ ] Las fichas fallidas quedan explícitas y no impiden procesar las restantes.
-- [ ] El HTML se lee localmente y su SHA-256 se valida antes del procesamiento.
-- [ ] Las pruebas pasan con mocks, sin Internet ni un LLM real.
-- [ ] Se acuerdan y documentan proveedor, modelo y parámetros de ejecución.
-- [ ] Se define el esquema y propósito de `books_enriched.jsonl` con M6.
-- [ ] Se acuerda y documenta el esquema final de `llm_evidence.jsonl`.
-- [ ] Se actualizan README y diccionario de datos si se modifican los contratos.
+- [ ] Las columnas de `books_llm.csv` coinciden con el contrato del README y M3.
+- [ ] Ningún valor extraído del modelo carece de evidencia verificada.
+- [ ] La comprobación decodifica entidades HTML antes de buscar el fragmento.
+- [ ] El enriquecimiento se guarda únicamente en `books_enriched.jsonl`.
+- [ ] Las pruebas simulan Ollama, Pydantic y sus respuestas; no abren conexiones externas.
+- [ ] La limpieza del HTML, si existe, está documentada y preserva los atributos requeridos.
+- [ ] El modelo, semilla, temperatura y `num_ctx` quedan registrados por campo.
 
-## Decisiones que deben acordarse antes de programar
+## Casos de prueba previstos
 
-1. Proveedor: Ollama local u otro servicio autorizado; endpoint y condiciones de uso.
-2. Nombre y versión exacta del modelo, y configuración de generación.
-3. Esquema estructurado de la respuesta y política ante campos inválidos.
-4. Propósito, campos y consumidor de `books_enriched.jsonl`.
-5. Si se conserva la respuesta cruda en `llm_evidence.jsonl` y por cuánto tiempo.
-6. Timeout, reintentos, concurrencia y límites de solicitudes del proveedor.
+JSON inválido y luego válido, tres fallos de validación, Ollama no disponible, evidencia inventada,
+evidencia real con otro valor, entidad `&#39;`, campo ausente, precio de otro libro, texto con
+instrucciones, HTML reducido con atributos preservados, hash distinto y reanudación con modelo o
+prompt diferente.
+
+## Por acordar antes de programar
+
+- Nombre y versión exactos del modelo local de Ollama.
+- Que un campo sin evidencia verificada quede vacío.
+- Timeout y espera entre reintentos.
+- Confirmar que `topics`, `keywords` y `audience` satisfacen la interfaz de M6.
+- La versión de Pydantic se fija al añadirla con `uv add` durante la implementación.
 
 ## Interfaz con otros módulos
 
-M4 consume el HTML y el registro de M2. M5 y M6 esperan que `books_llm.csv` tenga el mismo esquema
-que `books_classical.csv`. Cualquier cambio adicional requiere acuerdo de ambas personas y una
-actualización conjunta de los contratos del README.
+M4 consume HTML y `crawl_log.csv` de M2. M5 y M6 leen `books_llm.csv` con el mismo esquema que
+`books_classical.csv`. M6 puede consumir las inferencias de `books_enriched.jsonl` de forma separada.
+Cualquier cambio de contrato requiere acuerdo de ambas personas y actualización del README y del
+diccionario de datos en el mismo cambio.
