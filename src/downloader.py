@@ -1,7 +1,9 @@
 """M2: descarga las fichas listadas en urls.csv, sin extraer datos."""
 
 import argparse
+import errno
 import hashlib
+import re
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -96,9 +98,14 @@ def download(
     """Descarga las fichas pendientes y devuelve (válidas, objetivo)."""
     if delay < MIN_DELAY:
         raise ValueError(f"La pausa mínima es de {MIN_DELAY} s")
+    if limit is not None and limit < 1:
+        raise ValueError("El límite debe ser un entero positivo")
     processed = data_dir / "processed"
+    manifest = processed / "urls.csv"
+    if not manifest.is_file():
+        raise FileNotFoundError(errno.ENOENT, "Falta urls.csv; ejecuta antes M1", str(manifest))
     log_path = processed / "crawl_log.csv"
-    targets = read_csv(processed / "urls.csv")[:limit]
+    targets = read_csv(manifest)[:limit]
     log = {r["doc_id"]: r for r in read_csv(log_path)} if log_path.exists() else {}
     client = _Client(fetch, delay, sleep)
     robots = _load_robots(client, START_URL)
@@ -107,7 +114,9 @@ def download(
         doc_id, url = item["doc_id"], item["source_url"]
         if not force and is_valid(log.get(doc_id, {})):
             continue
-        if _in_scope(url, START_URL) and robots.can_fetch(USER_AGENT, url):
+        # El doc_id se usa como nombre de archivo: no puede contener rutas.
+        safe = re.fullmatch(r"[A-Za-z0-9_-]+", doc_id)
+        if safe and _in_scope(url, START_URL) and robots.can_fetch(USER_AGENT, url):
             row = _download_one(client, item, data_dir / "raw" / "books")
         else:
             row = dict.fromkeys(LOG_FIELDS, "")
@@ -115,9 +124,12 @@ def download(
                 doc_id=doc_id,
                 source_url=url,
                 status="error",
-                error="fuera del alcance o prohibida por robots.txt",
+                error="doc_id no válido, URL fuera del alcance o prohibida por robots.txt",
             )
-        log[doc_id] = row
+        previous = log.get(doc_id, {})
+        # Un --force fallido no debe invalidar en el registro una copia que sigue bien.
+        if row["status"] == "ok" or not is_valid(previous):
+            log[doc_id] = row
         atomic_write(log_path, csv_bytes(list(log.values()), LOG_FIELDS))
         print(f"[{number}/{len(targets)}] {doc_id} {row['status']} {row['error']}")
         if row["http_status"] in ("403", "429"):
@@ -135,7 +147,11 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="solo las primeras N fichas")
     parser.add_argument("--force", action="store_true", help="volver a descargar")
     args = parser.parse_args()
-    valid, total = download(args.data_dir, delay=args.delay, limit=args.limit, force=args.force)
+    try:
+        valid, total = download(args.data_dir, delay=args.delay, limit=args.limit, force=args.force)
+    except (ValueError, FileNotFoundError) as error:
+        print(f"Error: {error}")
+        return 1
     print(f"Cobertura: {valid}/{total} = {valid / total if total else 0:.2%}")
     return 0 if total and valid == total else 1
 

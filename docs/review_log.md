@@ -43,6 +43,7 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `xfail`. No se ejecutó la descarga real.
 - **Decisión (José Luis, 2026-12-25):** solicitar cambios; los cuatro `xfail` se corrigen en el Issue #10.
   La revisión es posterior a la integración del PR #9.
+- **Correcciones (Issue #10):** propuestas por Claude; los cuatro casos pasan sin `xfail`, con mocks.
 
 ### M3. Extractor clásico: uso de IA
 - **Pedido:** especificación, pruebas e implementación del extractor.
