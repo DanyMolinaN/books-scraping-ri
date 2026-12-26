@@ -367,3 +367,21 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   que corre; no se guardó ningún resultado. No se probó con las fichas originales.
 - **Pendiente:** gold standard, acordar las reglas de comparación, análisis de errores y conclusiones.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M4. Correcciones de la revisión de José Luis
+- **Pedido:** corregir los cuatro `xfail` y el comentario del PR #16, sin cambiar la extracción.
+- **Herramienta:** Claude.
+- **Corregido:** las fichas fallidas conservan su fila y no se enriquecen; el timeout de una ficha no
+  detiene la corrida; se registran latencia y tokens; el enriquecimiento (`m4-enrichment-v2`) guarda
+  evidencias y separa la temática principal de las secundarias.
+- **Cambios de contrato, por acordar:** `books_enriched.jsonl` sustituye `topics` por `main_topic` y
+  `secondary_topics`, añade `evidence` y ya no usa `category` como base.
+- **Pruebas:** se quitaron los cuatro `xfail` sin modificar los casos de revisión. En
+  `tests/test_llm_scraper.py` se adaptaron las pruebas del enriquecimiento al esquema nuevo.
+- **Verificado:** pruebas y `ruff`, sin red ni Ollama. El prompt y el esquema de extracción son iguales
+  a los de `main` en las 10 variantes. Las 49 fichas con respuesta se reconstruyen desde su evidencia
+  con los mismos valores. Una corrida simulada sobre las 10 variantes no pidió ninguna extracción.
+- **No ejecutado:** ninguna corrida con Ollama; `data/processed` no se ha regenerado. La latencia y los
+  tokens de la extracción ya hecha no se midieron.
+- **Por acordar:** idioma del enriquecimiento y `description` sin LLM.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
