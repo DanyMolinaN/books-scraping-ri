@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from src.llm_scraper import EnrichmentResponse, ExtractionResponse
+from src.llm_scraper import EnrichmentResponse, ExtractionResponse, clean_html
 
 
 def campos_factuales():
@@ -59,3 +59,32 @@ def test_enriquecimiento_ausente_se_representa_con_listas_vacias():
 def test_rechaza_elementos_no_textuales_en_el_enriquecimiento():
     with pytest.raises(ValidationError):
         EnrichmentResponse.model_validate({"topics": ["Poetry", 7]})
+
+
+def test_limpia_secciones_sin_reserializar_ni_perder_atributos():
+    html = (
+        "<head><title>head</title></head><body><!-- comentario -->"
+        "<script>const x = 1;</script><style>.x { color: red; }</style>"
+        '<div class="product_main" data-key="v">'
+        '<meta content="meta-value"><a href="../book.html" title="Libro">'
+        'D&#39;Arcy</a><img src="cover.jpg" alt="Portada"></div>'
+        "</body>"
+    )
+
+    resultado = clean_html(html)
+
+    assert "<head>" not in resultado and "<script>" not in resultado
+    assert "<style>" not in resultado and "<!--" not in resultado
+    assert (
+        '<div class="product_main" data-key="v"><meta content="meta-value">'
+        '<a href="../book.html" title="Libro">D&#39;Arcy</a>'
+        '<img src="cover.jpg" alt="Portada"></div>'
+    ) in resultado
+
+
+def test_limpieza_es_idempotente():
+    html = "<html><head>x</head><body><p class='title'>Libro</p></body></html>"
+
+    una = clean_html(html)
+
+    assert clean_html(una) == una
