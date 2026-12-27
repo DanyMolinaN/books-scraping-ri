@@ -1,7 +1,7 @@
 # M4. Extractor LLM
 
-**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** cambio híbrido implementado por
-Dany, pendiente de revisión cruzada
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Estado:** cerrado; aprobado por José Luis en
+el PR #27
 
 ## Propósito
 
