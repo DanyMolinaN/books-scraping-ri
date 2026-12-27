@@ -77,9 +77,9 @@ funcionan en un clon limpio; `--salidas` permite indicar otra carpeta. `--robust
 - Copias modificadas y comparación de robustez.
 
 `python -m src.report` genera `docs/reports/M5-resultados.md` (tablas, gráficos y errores). La latencia
-del LLM sale de `data/processed/latencia_llm.csv`, transcrita de la terminal: solo 20 de las 50 fichas
-(las demás se perdieron al cerrar el editor) y excluye el enriquecimiento. En M3 se mide al generar el
-informe.
+del LLM sale de `data/processed/latencia_llm.csv`, que `python -m src.report --latencias data/latencia`
+copia de la corrida aparte; incluye los reintentos y excluye el enriquecimiento. En M3 se mide al
+generar el informe.
 
 ## Muestra y limitaciones
 
@@ -91,7 +91,8 @@ informe.
   enunciado lo pide antes. Se anota sin mirar esas salidas y los extractores no se cambian después de
   ver las métricas.
 - En M4, `description` sale del HTML sin usar el LLM: ese campo no compara los dos métodos.
-- La latencia del LLM cubre 20 de las 50 fichas.
+- La latencia del LLM se midió en una corrida aparte, en otro equipo: no describe la ejecución que
+  produjo los valores evaluados.
 
 Las notas de anotación van en `data/gold_standard/annotation_notes.md`.
 

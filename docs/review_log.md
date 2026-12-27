@@ -498,3 +498,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `report.csv`. `.gitattributes` excluye el corpus de la conversión.
 - **No ejecutado:** el contraste de esas cinco fichas contra la página, que hace Dany.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M5. Latencia del LLM sobre las 50 fichas
+- **Ejecutó:** José Luis, en macOS, sobre `data/latencia/`: 50 fichas con latencia.
+- **Observado en la terminal:** 47 fichas con algún campo sin verificar, el mismo número que en
+  `data/processed`, aunque no son exactamente las mismas. Mediana 140 s y media 161 s.
+- **Herramienta:** Claude, para añadir `--latencias` a `src.report`.
+- **Verificado:** pruebas sin red ni Ollama y `ruff`.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.

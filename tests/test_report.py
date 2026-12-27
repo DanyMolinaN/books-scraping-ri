@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from src.common import atomic_write, csv_bytes
-from src.report import _html_line, build
+from src.report import _html_line, build, importar_latencias
 from src.validation import CAMPOS
 
 VACIO = dict.fromkeys(CAMPOS, "")
@@ -33,6 +33,27 @@ def test_informe_resume_metricas_y_errores(tmp_path):
     assert "la del LLM cubre 1 de 1 fichas" in informe
     assert "xychart-beta" in informe
     assert "--robustez" in informe
+
+
+def test_importa_la_latencia_de_cada_ficha_de_la_muestra(tmp_path):
+    _datos(tmp_path)
+    linea = b'{"doc_id": "d1", "latency_s": 12.5}\n'
+    atomic_write(tmp_path / "otra" / "processed" / "llm_evidence.jsonl", linea * 2)
+
+    assert importar_latencias(tmp_path / "otra", tmp_path) == 1
+
+    guardado = (tmp_path / "processed" / "latencia_llm.csv").read_text(encoding="utf-8")
+    assert guardado.splitlines() == ["doc_id,seconds", "d1,12.5"]
+
+
+def test_no_importa_latencias_incompletas(tmp_path):
+    _datos(tmp_path)
+    atomic_write(tmp_path / "otra" / "processed" / "llm_evidence.jsonl", b'{"doc_id": "d2"}\n')
+
+    with pytest.raises(ValueError, match="1 de 1"):
+        importar_latencias(tmp_path / "otra", tmp_path)
+
+    assert "d1,150" in (tmp_path / "processed" / "latencia_llm.csv").read_text(encoding="utf-8")
 
 
 def test_informe_exige_el_gold(tmp_path):
