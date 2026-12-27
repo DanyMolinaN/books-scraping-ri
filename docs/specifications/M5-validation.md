@@ -1,7 +1,8 @@
 # M5 · Validación y robustez
 
 **Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** contrastada con el enunciado (§11).
-Decisiones de José Luis, pendientes de la confirmación de Dany.
+Decisiones de José Luis; Dany integró el
+resultado con el PR #31.
 
 ## Propósito
 
