@@ -108,4 +108,42 @@ xychart-beta
 
 ## Análisis
 
-_Escribir la causa de al menos cinco de los errores anteriores._
+| # | Extractor | doc_id | Campo | Evidencia en el HTML | Causa |
+|---|---|---|---|---|---|
+| 1 | LLM | `020cedda5d517ae3` | `available_stock` | `<p class="instock availability">` con «In stock (15 available)» | El valor propuesto era correcto, pero la cita añadía etiquetas `<strong>` que no existen. Se descartó. |
+| 2 | LLM | `020cedda5d517ae3` | `image_url` | `<img alt="…" src="../../media/cache/26/a6/…jpg"/>` | La cita cambiaba el orden de los atributos (`src` antes de `alt`) y el valor era solo el final de la ruta. |
+| 3 | LLM | `24da5a9e197665af` | `category` | `<a href="../category/books/add-a-comment_18/index.html">Add a comment</a>` | El modelo tomó «Books», que también está en la página. La cita era literal y el error pasó la verificación. |
+| 4 | LLM | `2a5a019f5559ce4d` | `title` y los demás | `<h1>Cinder (The Lunar Chronicles #1)</h1>` | La respuesta JSON quedó cortada en los intentos y la ficha se perdió entera, incluida `description`, que no usa el modelo. |
+| 5 | LLM | `3b08eb6f24e9eb65` | `title` | `<h1>…</h1>` | La cita envolvía el `<h1>` en un `<p>` que no existe en la página. |
+
+### Lectura de los errores
+
+- El LLM acierta 397 de 500 campos. De sus 103 fallos, 86 están en `available_stock` e `image_url`; en
+  los otros ocho campos acierta 383 de 400 (95,8 %).
+- En esos dos campos el fallo principal es la cita, no la lectura: el modelo reescribe el HTML. En
+  `available_stock` la alternativa del verificador tampoco sirve, porque el texto está solo en su
+  línea y repetir el valor no cuenta como evidencia.
+- Una cita literal no garantiza un valor correcto: los 6 valores erróneos son `category` = «Books».
+
+## Conclusiones
+
+- En estas 50 fichas el extractor clásico acierta más (100 % frente a 79,4 %) y es mucho más rápido
+  (mediana de 0,008 s frente a 140 s). El LLM no inventó valores en campos vacíos, pero la muestra
+  casi no tiene campos vacíos y eso apenas se puso a prueba.
+- Con HTML alterado el clásico cae de 100 % a 30 %: depende de las clases que se renombraron. Conserva
+  `category`, `description` e `image_url`.
+- El cambio global del LLM (+0,03) oculta movimientos opuestos: `category` baja 0,2 y cuatro campos
+  bajan 0,1, mientras `available_stock` sube 0,7 e `image_url` 0,2. La subida no demuestra mayor
+  robustez: las variantes se reescribieron con BeautifulSoup, y es posible que ese formato le resulte
+  más fácil de citar. No se comprobó.
+- Para este sitio, de estructura uniforme, conviene el clásico. Su debilidad es el mantenimiento si
+  cambian las clases.
+
+### Limitaciones
+
+- La robustez usa 10 fichas (cada una pesa 10 puntos) y una sola combinación de transformaciones,
+  que toca justo las clases que usa el clásico.
+- La latencia del LLM se midió en una corrida aparte y en otro equipo. A 160,6 s de media, 1.000
+  fichas tomarían unas 45 horas en ese equipo.
+- `description` no compara los dos métodos: ambos la extraen sin LLM.
+- Los resultados valen para `qwen2.5:3b` con el prompt `m4-v16`.

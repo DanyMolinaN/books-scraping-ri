@@ -523,3 +523,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   formato y de carga. No se compararon con las fichas ni con las salidas de M3 o M4.
 - **Verificación:** Dany informa que revisó las filas 1 a 25 en cada página, sin desacuerdos.
 - **Pendiente:** que José Luis verifique las filas 26 a 50; M5 no se ha ejecutado.
+
+### M5. Resultados, análisis y conclusiones
+- **Gold:** 50 fichas; José Luis anotó 1 a 25 y Dany 26 a 50, con verificación cruzada.
+- **Ejecutó:** José Luis: métricas, robustez e informe.
+- **Herramienta:** Claude redactó el análisis y las conclusiones a partir del informe y de
+  `llm_evidence.jsonl`.
+- **No verificado:** el HTML original no estaba disponible para Claude.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
