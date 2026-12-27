@@ -150,4 +150,4 @@ notebooks/           experimentos y resultados
 
 ## Pendiente de acordar
 
-- Cómo entregar el HTML original: `data/raw/` está en `.gitignore` y la entrega pide los HTML o una copia común con manifiesto y hashes.
+- HTML original: [Release entrega-v1](https://github.com/DanyMolinaN/books-scraping-ri/releases/tag/entrega-v1), con `crawl_log.csv` como manifiesto de hashes.
