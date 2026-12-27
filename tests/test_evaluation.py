@@ -186,3 +186,11 @@ def test_una_entrada_mala_no_escribe_nada(tmp_path, damage, message):
         ev.run(data, tmp_path / "informe.md")
     assert not (data / "processed" / "metrics_summary.csv").exists()
     assert not (tmp_path / "informe.md").exists()
+
+
+def test_caso_del_revisor_un_relevante_en_la_posicion_6():
+    # José Luis: un solo relevante, de grado 1, en la posición 6: NDCG@10 = 1/log2(7).
+    grades = {"a": 0, "b": 0, "c": 0, "d": 0, "e": 0, "f": 1}
+    ranked = ["a", "b", "c", "d", "e", "f"]
+    assert ev.precision_at_5(ranked, grades) == 0.0
+    assert ev.ndcg_at_10(ranked, grades) == pytest.approx(0.3562, abs=5e-5)
