@@ -1,8 +1,8 @@
 query_id,doc_id,relevance,title,source_url
-q1,020cedda5d517ae3,,Batman: The Long Halloween (Batman),https://books.toscrape.com/catalogue/batman-the-long-halloween-batman_793/index.html
-q1,0632d1e07710538a,,If I Stay (If I Stay #1),https://books.toscrape.com/catalogue/if-i-stay-if-i-stay-1_379/index.html
-q1,06cfe5a8ad094770,,"Thinking, Fast and Slow",https://books.toscrape.com/catalogue/thinking-fast-and-slow_289/index.html
-q1,07248e69e77192fa,,Eragon (The Inheritance Cycle #1),https://books.toscrape.com/catalogue/eragon-the-inheritance-cycle-1_153/index.html
+q1,020cedda5d517ae3,0,Batman: The Long Halloween (Batman),https://books.toscrape.com/catalogue/batman-the-long-halloween-batman_793/index.html
+q1,0632d1e07710538a,0,If I Stay (If I Stay #1),https://books.toscrape.com/catalogue/if-i-stay-if-i-stay-1_379/index.html
+q1,06cfe5a8ad094770,0,"Thinking, Fast and Slow",https://books.toscrape.com/catalogue/thinking-fast-and-slow_289/index.html
+q1,07248e69e77192fa,1,Eragon (The Inheritance Cycle #1),https://books.toscrape.com/catalogue/eragon-the-inheritance-cycle-1_153/index.html
 q1,07af396b68794f30,,The Dinner Party,https://books.toscrape.com/catalogue/the-dinner-party_635/index.html
 q1,1431a6aa7c7add5f,,This Is Where It Ends,https://books.toscrape.com/catalogue/this-is-where-it-ends_771/index.html
 q1,185366bda1f522ba,,New Moon (Twilight #2),https://books.toscrape.com/catalogue/new-moon-twilight-2_105/index.html
