@@ -1,0 +1,151 @@
+query_id,doc_id,relevance,title
+q1,020cedda5d517ae3,0,Batman: The Long Halloween (Batman)
+q1,0632d1e07710538a,0,If I Stay (If I Stay #1)
+q1,06cfe5a8ad094770,0,"Thinking, Fast and Slow"
+q1,07248e69e77192fa,0,Eragon (The Inheritance Cycle #1)
+q1,07af396b68794f30,0,The Dinner Party
+q1,1431a6aa7c7add5f,0,This Is Where It Ends
+q1,185366bda1f522ba,0,New Moon (Twilight #2)
+q1,1857435e04345409,0,"The Sandman, Vol. 1: Preludes and Nocturnes (The Sandman (volumes) #1)"
+q1,1a11055dafece79b,0,The Pilgrim's Progress
+q1,1d5dd2ba9e5a09f8,0,Howl and Other Poems
+q1,24da5a9e197665af,0,The Gray Rhino: How to Recognize and Act on the Obvious Dangers We Ignore
+q1,293974382e555b1e,2,Hystopia: A Novel
+q1,2a5a019f5559ce4d,1,Cinder (The Lunar Chronicles #1)
+q1,350054e42730459e,0,Death by Leisure: A Cautionary Tale
+q1,38e9225c3e973d7d,0,Vagabonding: An Uncommon Guide to the Art of Long-Term World Travel
+q1,39caa8b649cd430e,2,The Guns of August
+q1,3b08eb6f24e9eb65,0,"Friday Night Lights: A Town, a Team, and a Dream"
+q1,3b5a90c2c2875b77,2,Code Name Verity (Code Name Verity #1)
+q1,3e6d50ba23048a48,0,The Widow
+q1,41a74c3b728ec454,0,Tastes Like Fear (DI Marnie Rome #3)
+q1,4ad7edc804fab708,1,The Odyssey
+q1,4b4fcfc823d931c2,0,Naked
+q1,5b51ab4e9e07e231,0,Let's Pretend This Never Happened: A Mostly True Memoir
+q1,5c8fa9d94c50385f,0,Born for This: How to Find the Work You Were Meant to Do
+q1,679a3b8394a9a80c,0,"Sit, Stay, Love"
+q1,71264b95ba27d4d3,0,Are We There Yet?
+q1,7351f7c0314cfba4,0,Let It Out: A Journey Through Journaling
+q1,79fe09215f8758cb,0,Critique of Pure Reason
+q1,888a42a0d034746f,0,Reservations for Two
+q1,940b476b6fec714f,0,Cell
+q1,9719055b6239ca2a,0,Kierkegaard: A Christian Missionary to Christians
+q1,9e119fa7af9a9a56,0,The Hook Up (Game On #1)
+q1,9e13c3a9cedba410,0,The End of the Jesus Era (An Investigation #1)
+q1,a047154b63560c8a,1,A Feast for Crows (A Song of Ice and Fire #4)
+q1,a892d734be3ad937,0,Rising Strong
+q1,aac020c8433bb003,0,The Requiem Red
+q1,b0a43f19463d8c98,0,Remember Me?
+q1,b8d6b4a9b3a448f1,0,In Her Wake
+q1,b9d6c7ac47eda0e5,0,"The Moosewood Cookbook: Recipes from Moosewood Restaurant, Ithaca, New York"
+q1,becc15146e39ca8d,0,"Love That Boy: What Two Presidents, Eight Road Trips, and My Son Taught Me About a Parent's Expectations"
+q1,c387a143c1a9fec4,0,The Rise of Theodore Roosevelt (Theodore Roosevelt #1)
+q1,c45ac6159edec16c,0,"Don't Be a Jerk: And Other Practical Advice from Dogen, Japan's Greatest Zen Master"
+q1,c563b5ca68cb961e,0,Mrs. Houdini
+q1,c988bf4d4a0d8d97,0,Three-Martini Lunch
+q1,c9f04520c539d67c,0,Boar Island (Anna Pigeon #19)
+q1,d578e3b74d50fb61,0,Charity's Cross (Charles Towne Belles #4)
+q1,d69282cc9596ec48,0,Breaking Dawn (Twilight #4)
+q1,e572638d2b4637ea,0,32 Yolks
+q1,eba1e600b2ad45b1,0,The Guilty (Will Robie #4)
+q1,fcda0e8a41ee46fa,0,"NaNo What Now? Finding your editing process, revising your NaNoWriMo book and building a writing career through publishing and beyond"
+q2,020cedda5d517ae3,2,Batman: The Long Halloween (Batman)
+q2,0632d1e07710538a,0,If I Stay (If I Stay #1)
+q2,06cfe5a8ad094770,0,"Thinking, Fast and Slow"
+q2,07248e69e77192fa,0,Eragon (The Inheritance Cycle #1)
+q2,07af396b68794f30,0,The Dinner Party
+q2,1431a6aa7c7add5f,0,This Is Where It Ends
+q2,185366bda1f522ba,0,New Moon (Twilight #2)
+q2,1857435e04345409,0,"The Sandman, Vol. 1: Preludes and Nocturnes (The Sandman (volumes) #1)"
+q2,1a11055dafece79b,0,The Pilgrim's Progress
+q2,1d5dd2ba9e5a09f8,0,Howl and Other Poems
+q2,24da5a9e197665af,0,The Gray Rhino: How to Recognize and Act on the Obvious Dangers We Ignore
+q2,293974382e555b1e,0,Hystopia: A Novel
+q2,2a5a019f5559ce4d,0,Cinder (The Lunar Chronicles #1)
+q2,350054e42730459e,0,Death by Leisure: A Cautionary Tale
+q2,38e9225c3e973d7d,0,Vagabonding: An Uncommon Guide to the Art of Long-Term World Travel
+q2,39caa8b649cd430e,0,The Guns of August
+q2,3b08eb6f24e9eb65,0,"Friday Night Lights: A Town, a Team, and a Dream"
+q2,3b5a90c2c2875b77,0,Code Name Verity (Code Name Verity #1)
+q2,3e6d50ba23048a48,2,The Widow
+q2,41a74c3b728ec454,2,Tastes Like Fear (DI Marnie Rome #3)
+q2,4ad7edc804fab708,0,The Odyssey
+q2,4b4fcfc823d931c2,0,Naked
+q2,5b51ab4e9e07e231,0,Let's Pretend This Never Happened: A Mostly True Memoir
+q2,5c8fa9d94c50385f,0,Born for This: How to Find the Work You Were Meant to Do
+q2,679a3b8394a9a80c,0,"Sit, Stay, Love"
+q2,71264b95ba27d4d3,0,Are We There Yet?
+q2,7351f7c0314cfba4,0,Let It Out: A Journey Through Journaling
+q2,79fe09215f8758cb,0,Critique of Pure Reason
+q2,888a42a0d034746f,0,Reservations for Two
+q2,940b476b6fec714f,0,Cell
+q2,9719055b6239ca2a,0,Kierkegaard: A Christian Missionary to Christians
+q2,9e119fa7af9a9a56,0,The Hook Up (Game On #1)
+q2,9e13c3a9cedba410,0,The End of the Jesus Era (An Investigation #1)
+q2,a047154b63560c8a,0,A Feast for Crows (A Song of Ice and Fire #4)
+q2,a892d734be3ad937,0,Rising Strong
+q2,aac020c8433bb003,1,The Requiem Red
+q2,b0a43f19463d8c98,0,Remember Me?
+q2,b8d6b4a9b3a448f1,1,In Her Wake
+q2,b9d6c7ac47eda0e5,0,"The Moosewood Cookbook: Recipes from Moosewood Restaurant, Ithaca, New York"
+q2,becc15146e39ca8d,0,"Love That Boy: What Two Presidents, Eight Road Trips, and My Son Taught Me About a Parent's Expectations"
+q2,c387a143c1a9fec4,0,The Rise of Theodore Roosevelt (Theodore Roosevelt #1)
+q2,c45ac6159edec16c,0,"Don't Be a Jerk: And Other Practical Advice from Dogen, Japan's Greatest Zen Master"
+q2,c563b5ca68cb961e,0,Mrs. Houdini
+q2,c988bf4d4a0d8d97,0,Three-Martini Lunch
+q2,c9f04520c539d67c,2,Boar Island (Anna Pigeon #19)
+q2,d578e3b74d50fb61,1,Charity's Cross (Charles Towne Belles #4)
+q2,d69282cc9596ec48,0,Breaking Dawn (Twilight #4)
+q2,e572638d2b4637ea,0,32 Yolks
+q2,eba1e600b2ad45b1,0,The Guilty (Will Robie #4)
+q2,fcda0e8a41ee46fa,0,"NaNo What Now? Finding your editing process, revising your NaNoWriMo book and building a writing career through publishing and beyond"
+q3,020cedda5d517ae3,0,Batman: The Long Halloween (Batman)
+q3,0632d1e07710538a,0,If I Stay (If I Stay #1)
+q3,06cfe5a8ad094770,0,"Thinking, Fast and Slow"
+q3,07248e69e77192fa,0,Eragon (The Inheritance Cycle #1)
+q3,07af396b68794f30,0,The Dinner Party
+q3,1431a6aa7c7add5f,0,This Is Where It Ends
+q3,185366bda1f522ba,0,New Moon (Twilight #2)
+q3,1857435e04345409,0,"The Sandman, Vol. 1: Preludes and Nocturnes (The Sandman (volumes) #1)"
+q3,1a11055dafece79b,0,The Pilgrim's Progress
+q3,1d5dd2ba9e5a09f8,0,Howl and Other Poems
+q3,24da5a9e197665af,0,The Gray Rhino: How to Recognize and Act on the Obvious Dangers We Ignore
+q3,293974382e555b1e,0,Hystopia: A Novel
+q3,2a5a019f5559ce4d,0,Cinder (The Lunar Chronicles #1)
+q3,350054e42730459e,0,Death by Leisure: A Cautionary Tale
+q3,38e9225c3e973d7d,1,Vagabonding: An Uncommon Guide to the Art of Long-Term World Travel
+q3,39caa8b649cd430e,0,The Guns of August
+q3,3b08eb6f24e9eb65,0,"Friday Night Lights: A Town, a Team, and a Dream"
+q3,3b5a90c2c2875b77,0,Code Name Verity (Code Name Verity #1)
+q3,3e6d50ba23048a48,0,The Widow
+q3,41a74c3b728ec454,0,Tastes Like Fear (DI Marnie Rome #3)
+q3,4ad7edc804fab708,0,The Odyssey
+q3,4b4fcfc823d931c2,0,Naked
+q3,5b51ab4e9e07e231,0,Let's Pretend This Never Happened: A Mostly True Memoir
+q3,5c8fa9d94c50385f,2,Born for This: How to Find the Work You Were Meant to Do
+q3,679a3b8394a9a80c,0,"Sit, Stay, Love"
+q3,71264b95ba27d4d3,0,Are We There Yet?
+q3,7351f7c0314cfba4,2,Let It Out: A Journey Through Journaling
+q3,79fe09215f8758cb,0,Critique of Pure Reason
+q3,888a42a0d034746f,0,Reservations for Two
+q3,940b476b6fec714f,0,Cell
+q3,9719055b6239ca2a,0,Kierkegaard: A Christian Missionary to Christians
+q3,9e119fa7af9a9a56,0,The Hook Up (Game On #1)
+q3,9e13c3a9cedba410,0,The End of the Jesus Era (An Investigation #1)
+q3,a047154b63560c8a,0,A Feast for Crows (A Song of Ice and Fire #4)
+q3,a892d734be3ad937,2,Rising Strong
+q3,aac020c8433bb003,0,The Requiem Red
+q3,b0a43f19463d8c98,0,Remember Me?
+q3,b8d6b4a9b3a448f1,0,In Her Wake
+q3,b9d6c7ac47eda0e5,0,"The Moosewood Cookbook: Recipes from Moosewood Restaurant, Ithaca, New York"
+q3,becc15146e39ca8d,0,"Love That Boy: What Two Presidents, Eight Road Trips, and My Son Taught Me About a Parent's Expectations"
+q3,c387a143c1a9fec4,0,The Rise of Theodore Roosevelt (Theodore Roosevelt #1)
+q3,c45ac6159edec16c,1,"Don't Be a Jerk: And Other Practical Advice from Dogen, Japan's Greatest Zen Master"
+q3,c563b5ca68cb961e,0,Mrs. Houdini
+q3,c988bf4d4a0d8d97,0,Three-Martini Lunch
+q3,c9f04520c539d67c,0,Boar Island (Anna Pigeon #19)
+q3,d578e3b74d50fb61,0,Charity's Cross (Charles Towne Belles #4)
+q3,d69282cc9596ec48,0,Breaking Dawn (Twilight #4)
+q3,e572638d2b4637ea,0,32 Yolks
+q3,eba1e600b2ad45b1,0,The Guilty (Will Robie #4)
+q3,fcda0e8a41ee46fa,1,"NaNo What Now? Finding your editing process, revising your NaNoWriMo book and building a writing career through publishing and beyond"
