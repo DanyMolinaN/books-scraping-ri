@@ -616,3 +616,17 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   completa sobre los rankings reales en una copia, con grados de relleno descartados.
 - **No hecho:** ningún juicio; todavía no hay métricas reales.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M8. Juicios, métricas y análisis
+- **Juicios:** segunda pasada y *pool* a mano, por Dany y José Luis. Ningún grado lo escribió un
+  agente.
+- **Desacuerdos:** 24 (14 de la muestra y 10 del *pool*). En los 14 de la muestra se mantuvo el
+  grado de la primera pasada. **Por completar (Dany):** criterio con el que se acordaron.
+- **Independencia:** el `qrels_pool_DM.csv` completo se subió cuando el de José Luis ya estaba en
+  la rama. **Por completar (Dany):** si se consultó antes de juzgar.
+- **Herramienta:** Claude verificó las métricas y redactó `M8-analisis.md`, las secciones M6 a M8
+  del notebook y una prueba.
+- **Verificado:** `build` reproduce los CSV y el informe versionados; los rankings regenerados
+  conservan documentos y orden. Los casos q2 y q3 se contrastaron con los textos de A y B.
+- **No verificado:** la explicación de la ventaja del modelo denso.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
