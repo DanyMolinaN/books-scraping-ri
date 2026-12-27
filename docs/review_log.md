@@ -480,3 +480,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **No ejecutado:** A sobre el HTML original, el contraste a mano de cinco fichas reales y la
   comparación con el enunciado.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: corrida con el HTML original
+- **Ejecutó:** Dany, en Windows: `src.downloader` (1000/1000) y `src.corpus`.
+- **Resultado según `report.csv`:** A y B con 1.000 filas; A50, B50 y C50 con 50. Ningún `text` vacío
+  ni repetido; 48 fichas de C50 con inferencias.
+- **Contraste (Claude):** B, B50 y C50 ocupan los mismos bytes que en la prueba con HTML sustituto.
+- **No revisado:** el contenido de A y el contraste a mano de cinco fichas reales.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
