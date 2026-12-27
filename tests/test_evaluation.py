@@ -78,6 +78,10 @@ def test_sin_resultados_puntua_cero():
     assert ev.precision_at_5([], {"a": 2}) == ev.ndcg_at_10([], {"a": 2}) == 0.0
 
 
+def test_con_menos_de_5_resultados_p_at_5_divide_entre_5():
+    assert ev.precision_at_5(["a"], {"a": 2}) == 0.2
+
+
 def test_escribe_los_dos_alcances_y_es_reproducible(tmp_path):
     data = _data(tmp_path)
     report = tmp_path / "informe.md"
