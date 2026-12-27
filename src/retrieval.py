@@ -149,6 +149,22 @@ def _check_qrels(path: Path, queries: dict[str, str], doc_ids: set[str]) -> None
         raise RetrievalError(f"{path.name}: {ungraded} pares sin grado 0, 1 o 2")
 
 
+def write_qrels_template(data_dir: Path = Path("data")) -> Path:
+    """Escribe todos los pares con el grado vacío, para juzgarlos a mano."""
+    path = data_dir / "gold_standard" / "qrels_50.csv"
+    if path.exists():
+        raise RetrievalError(f"{path} ya existe; no se sobrescriben juicios")
+    queries = _read_queries(data_dir / "gold_standard" / "queries.csv")
+    corpora = _read_corpora(data_dir / "processed" / "corpus")
+    rows = [
+        {"query_id": query_id, "doc_id": doc_id, "grade": ""}
+        for query_id in sorted(queries)
+        for doc_id in sorted(corpora[CORPORA[0]])
+    ]
+    atomic_write(path, csv_bytes(rows, ["query_id", "doc_id", "grade"]))
+    return path
+
+
 def build(data_dir: Path, load_embedder: Callable[[], FastEmbedder]) -> dict[str, bytes]:
     """Valida las entradas y devuelve el contenido de cada salida, sin escribir nada."""
     gold = data_dir / "gold_standard"
@@ -219,8 +235,14 @@ def run(
 def main() -> int:
     parser = argparse.ArgumentParser(description="M7: genera los rankings BM25 y densos")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--plantilla", action="store_true", help="crea qrels_50.csv vacío para juzgar a mano"
+    )
     args = parser.parse_args()
     try:
+        if args.plantilla:
+            print(f"Plantilla escrita en {write_qrels_template(args.data_dir)}")
+            return 0
         target = run(args.data_dir)
     except RetrievalError as error:
         print(f"Error M7: {error}")

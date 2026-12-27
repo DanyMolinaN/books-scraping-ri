@@ -158,3 +158,27 @@ def test_missing_file_or_column_is_an_error(tmp_path):
     queries.unlink()
     with pytest.raises(retrieval.RetrievalError, match="falta"):
         _run(data_dir)
+
+
+def test_template_lists_every_pair_without_grades(tmp_path):
+    data_dir = _data(tmp_path)
+    path = data_dir / "gold_standard" / "qrels_50.csv"
+    path.unlink()
+
+    retrieval.write_qrels_template(data_dir)
+
+    rows = _rankings(path)
+    assert len(rows) == len(QUERIES) * len(IDS)
+    assert rows[0] == {"query_id": "q1", "doc_id": "d1", "grade": ""}
+    assert {r["grade"] for r in rows} == {""}
+
+
+def test_template_never_overwrites_judgements(tmp_path):
+    data_dir = _data(tmp_path)
+    path = data_dir / "gold_standard" / "qrels_50.csv"
+    before = path.read_bytes()
+
+    with pytest.raises(retrieval.RetrievalError, match="ya existe"):
+        retrieval.write_qrels_template(data_dir)
+
+    assert path.read_bytes() == before
