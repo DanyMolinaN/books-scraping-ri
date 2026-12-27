@@ -498,3 +498,7 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `report.csv`. `.gitattributes` excluye el corpus de la conversión.
 - **No ejecutado:** el contraste de esas cinco fichas contra la página, que hace Dany.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+### M6. Corpus: cierre
+- **Ejecutó:** Dany.
+- **Contraste a mano:** fichas `020cedda5d517ae3`, `0632d1e07710538a`, `06cfe5a8ad094770`, `07248e69e77192fa`, `07af396b68794f30`; resultado: coincide (títulos, categorías y descripciones consistentes entre A50, B50 y C50; en `0632d1e07710538a` se omite la categoría `Default` en B50/C50).
+- **Estado:** M6 cerrado (PR #29).
