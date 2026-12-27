@@ -129,6 +129,9 @@ uv run python -m src.report                   # M5: docs/reports/M5-resultados.m
 uv run python -m src.corpus                   # M6: data/processed/corpus/ (requiere M2, M3 y M4 v3)
 uv run python -m src.retrieval --plantilla    # M7: qrels_50.csv vacío (requiere queries.csv)
 uv run python -m src.retrieval                # M7: rankings.csv (requiere los qrels completos)
+uv run python -m src.evaluation --segunda-pasada  # M8: plantillas de juicios de DM y JA
+uv run python -m src.evaluation --desacuerdos     # M8: compara los dos juicios
+uv run python -m src.evaluation                   # M8: métricas y docs/reports/M8-resultados.md
 ```
 
 ## Estructura

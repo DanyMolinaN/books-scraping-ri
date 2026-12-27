@@ -606,3 +606,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Corrección:** repartir las consultas fue una propuesta de Claude que no cumplía que ambos
   juzguen los 50 libros.
 - **Aceptado o rechazado:** José Luis informó que Dany está de acuerdo.
+
+### M8. Evaluación: implementación
+- **Pedido:** implementar M8 según la especificación acordada.
+- **Herramienta:** Claude.
+- **Resultado:** `src/evaluation.py` con métricas, plantillas y comparación de juicios. Se añadieron a
+  la especificación `--segunda-pasada`, `--desacuerdos` y la exigencia de `desacuerdos.csv`.
+- **Verificado:** pruebas sin red con los ejemplos calculados a mano y `ruff`; plantillas y ejecución
+  completa sobre los rankings reales en una copia, con grados de relleno descartados.
+- **No hecho:** ningún juicio; todavía no hay métricas reales.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
