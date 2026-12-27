@@ -416,3 +416,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   un Ollama simulado, se hicieron 49 peticiones y ninguna de extracción; `llm_evidence.jsonl` quedó
   igual y `books_llm.csv` solo sumó la fila vacía de `2a5a019f5559ce4d`.
 - **No ejecutado:** la corrida real con `qwen2.5:3b` y la descarga del HTML.
+
+### M4. Temática principal vacía en la corrida con v2
+- **Ejecución real (Dany, Windows, `qwen2.5:3b`):** 49 fichas enriquecidas sin errores, 672
+  inferencias propuestas y 406 con cita verificada. `main_topic` fue nulo en las 49: el modelo no
+  propuso ninguna. Esos resultados no se publican.
+- **Herramienta:** Claude.
+- **Error detectado:** el esquema admitía `null`. El script de verificación no lo trataba como fallo.
+- **Corregido:** el esquema y el prompt exigen `main_topic`; sube a `m4-enrichment-v3`.
+- **No ejecutado:** ninguna corrida con v3.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
