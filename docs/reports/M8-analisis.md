@@ -67,3 +67,6 @@ expresiones distintas de una misma idea y BM25 exige coincidencia de términos.
 Se aplican las [limitaciones del informe](M8-resultados.md#limitaciones): truncado en A50,
 *pooling*, juicios hechos con los rankings ya publicados y solo 6 consultas. La muestra y el
 catálogo no se comparan entre sí.
+
+**Juicios del *pool* no independientes:** Dany consultó las calificaciones de José Luis antes de
+juzgar. La coincidencia entre ambos en esos 79 pares no mide un acuerdo independiente.
