@@ -440,3 +440,16 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Propuesto:** `empty_text.csv` con `corpus` y `doc_id`. Solo especificación; no hay código.
 - **No verificado:** no se contrastó con el enunciado, que no estaba disponible.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: implementación
+- **Pedido:** fijar las decisiones de José Luis en la especificación e implementar `src/corpus.py`.
+- **Herramienta:** Claude.
+- **Implementado:** corpus, metadatos, informe y documentos vacíos; exige `m4-enrichment-v3`.
+- **Errores detectados al probar con datos reales:** caracteres invisibles y adelantos pegados al texto
+  impedían quitar la repetición. Se corrigieron; queda una ficha (`d340d9cfb1e321c3`).
+- **Verificado:** pruebas sin red ni Ollama y `ruff`. B, B50 y C50 construidos con las salidas de M3 y
+  el enriquecimiento del PR #27, usando HTML sustituto. La extracción de A se miró en las 10 fichas
+  alteradas de `data/variantes`.
+- **No ejecutado:** A sobre el HTML original, el contraste a mano de cinco fichas reales y la
+  comparación con el enunciado.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.

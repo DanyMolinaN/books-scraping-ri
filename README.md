@@ -125,6 +125,7 @@ uv run --env-file .env python -m src.llm_scraper  # corrida completa; reanuda (-
 uv run python -m src.validation --preparar    # M5: data/muestra/ y data/variantes/
 uv run python -m src.validation --robustez    # M5: métricas y robustez (requiere el gold)
 uv run python -m src.report                   # M5: docs/reports/M5-resultados.md
+uv run python -m src.corpus                   # M6: data/processed/corpus/ (requiere M2, M3 y M4 v3)
 ```
 
 ## Estructura
