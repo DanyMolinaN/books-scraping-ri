@@ -424,7 +424,24 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude.
 - **Error detectado:** el esquema admitía `null`. El script de verificación no lo trataba como fallo.
 - **Corregido:** el esquema y el prompt exigen `main_topic`; sube a `m4-enrichment-v3`.
-- **No ejecutado:** ninguna corrida con v3.
+- **No ejecutado al hacer el cambio:** la corrida con v3; se registra en la entrada siguiente.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M4. Corrida real con v3
+- **Resultados:** subidos por Dany en `ae2a5a8` (PR #27), con `qwen2.5:3b`.
+- **Herramienta:** Claude, para contrastar los archivos con los de `main`.
+- **Extracción sin cambios:** `llm_evidence.jsonl` es idéntico y `books_llm.csv` solo suma la fila
+  vacía de `2a5a019f5559ce4d`.
+- **Enriquecimiento:** 49 fichas `ok` en un intento, todas `m4-enrichment-v3`, con latencia y tokens.
+  Latencia por ficha: mínimo 7,9 s, mediana 14,1 s, máximo 22,5 s; 687 s en total.
+- **Evidencias:** 711 inferencias propuestas y 240 descartadas por falta de cita verificable
+  (13 `main_topic`, 68 `secondary_topics`, 78 `keywords`, 81 `audience`). Al repetir la comprobación
+  no hubo discrepancias ni valores publicados sin evidencia.
+- **Limitación, temática principal:** 13 de 49 fichas quedan con `main_topic` nulo.
+- **Limitación, idioma:** no todo está en inglés. Hay 32 valores en español en 4 fichas
+  (`4b4fcfc823d931c2`, `5b51ab4e9e07e231`, `a892d734be3ad937`, `d578e3b74d50fb61`), 4 de ellos
+  `main_topic`. El título del commit `ae2a5a8` no lo refleja.
+- **No revisado:** que cada cita sustente su inferencia.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
 
 ### M5. Decisiones de evaluación
