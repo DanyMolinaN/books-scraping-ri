@@ -599,3 +599,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** el tamaño del *pool* (79 pares) sobre `rankings.csv` y el ejemplo de NDCG a mano.
 - **No verificado:** solo se contrastó con el texto del paso 8, no con el enunciado completo.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M8. Revisión de la especificación
+- **Revisó:** José Luis, con ayuda de Claude.
+- **Cambios:** doble juicio de la muestra y del *pool*, promedio sin redondear y un caso de prueba.
+- **Corrección:** repartir las consultas fue una propuesta de Claude que no cumplía que ambos
+  juzguen los 50 libros.
+- **Aceptado o rechazado:** José Luis informó que Dany está de acuerdo.

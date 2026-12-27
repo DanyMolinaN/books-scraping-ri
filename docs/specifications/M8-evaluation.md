@@ -1,7 +1,7 @@
 # M8 · Evaluación
 
-**Desarrolla:** Dany · **Revisa:** José Luis · **Estado:** propuesta, sin acordar. Hay dos puntos
-[por decidir](#por-decidir).
+**Desarrolla:** Dany · **Revisa:** José Luis · **Estado:** acordada por José Luis y Dany. Queda
+[por confirmar](#por-confirmar) el *pooling* con el profesor.
 
 ## Propósito
 
@@ -38,7 +38,8 @@ son 79 pares.
 vacía, `title` y `source_url`, ordenado por `query_id` y `doc_id`, sin sistema, posición ni
 puntuación. No sobrescribe un archivo existente.
 
-Los juicios los escriben personas, con la misma escala y sin consultar qué sistema devolvió cada
+Las dos personas juzgan los 79 pares por separado y acuerdan los desacuerdos antes de calcular
+métricas. Los juicios los escriben personas, con la misma escala y sin consultar qué sistema devolvió cada
 libro. Ningún agente los rellena ni los sugiere.
 
 ## Métricas
@@ -50,7 +51,7 @@ Las convenciones son las de `evaluation.py` de Proyecto-1B-RI:
 - `NDCG@10`: DCG@10 / IDCG@10, con ganancia `2^grado - 1` y descuento `1/log2(posición + 1)`.
 - El IDCG usa todos los juicios de la consulta en ese alcance, no solo lo recuperado.
 - Una posición sin resultado aporta 0. Una consulta sin resultados puntúa 0.
-- Promedio: media simple de las 6 consultas.
+- Promedio: media simple de las 6 consultas, con los valores sin redondear; se redondea al escribir.
 
 ## Salidas
 
@@ -79,7 +80,9 @@ en `rankings.csv`, salvo una lista BM25 vacía.
   juzgar y un sistema nuevo no sería comparable sin ampliar el *pool*.
 - **Juicios del pool:** se hacen con los rankings ya publicados en el repositorio, así que la
   ceguera depende de no abrirlos.
-- **Juicios repartidos:** José Luis juzgó q1 a q3 y Dany q4 a q6; no hay medida de acuerdo.
+- **Juicios en dos pasadas:** la primera se repartió (José Luis q1 a q3, Dany q4 a q6) y la segunda
+  la hace la otra persona, cuando los rankings ya estaban publicados. El informe indica cuántos
+  desacuerdos hubo.
 - **Pocas consultas:** con 6, las diferencias se describen, sin afirmar significancia.
 - **Corpus:** C50 tiene valores en español y repetidos; `11/22/63` no tiene título en B.
 
@@ -88,6 +91,8 @@ en `rankings.csv`, salvo una lista BM25 vacía.
 - [ ] Consulta con juicios {2, 1, 1} y ranking con grados 2, 0, 1: `P@5 = 0.4000` y
   `NDCG@10 = 0.8473` (DCG 3.5, IDCG 4.1309).
 - [ ] Un relevante juzgado que no se recuperó baja el NDCG.
+- [ ] (José Luis) Un solo relevante, de grado 1, en la posición 6: `P@5 = 0.0000` y
+  `NDCG@10 = 0.3562`, es decir, `1/log2(7)`.
 - [ ] Menos de 5 resultados y ninguno.
 - [ ] La plantilla solo contiene pares del *pool* fuera de la muestra y no sobrescribe.
 - [ ] Un documento sin juicio, un grado vacío o una consulta sin relevantes detienen M8.
@@ -99,10 +104,15 @@ en `rankings.csv`, salvo una lista BM25 vacía.
 - [ ] Las pruebas pasan sin red.
 - [ ] El informe separa los dos alcances y declara las limitaciones.
 
-## Por decidir
+## Acordado
 
-1. **Juicios de la muestra.** El paso 8 dice que ambos juzgan los 50 libros y se repartieron las
-   consultas. Opciones: que cada uno juzgue en una columna aparte las consultas que le faltan y se
-   resuelvan los desacuerdos, o confirmar con el profesor que el reparto es válido.
-2. **Pooling.** El enunciado no dice cómo evaluar A y B completos con juicios de 50 libros. La
-   propuesta de este documento debe consultarse con el profesor.
+**Juicios de la muestra.** Las dos personas juzgan los 50 libros en las 6 consultas. Cada una hace
+una segunda pasada independiente sobre las tres que no juzgó, sin ver las notas de la otra ni los
+rankings: José Luis q4 a q6 (`qrels_50_JA.csv`) y Dany q1 a q3 (`qrels_50_DM.csv`). Los desacuerdos
+se resuelven en `qrels_50.csv` antes de calcular métricas y se vuelve a ejecutar M7, para que
+`rankings_meta.json` registre el hash vigente.
+
+## Por confirmar
+
+**Pooling.** El enunciado no dice cómo evaluar A y B completos con juicios de 50 libros. La
+propuesta de este documento debe consultarse con el profesor.
