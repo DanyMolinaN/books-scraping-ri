@@ -32,9 +32,23 @@ no se encuentran fichas y cada página queda registrada como «página sin ficha
 Secuenciales, con al menos 1 s entre ellas, `timeout` de 15 s y hasta 3 intentos ante errores de
 red, HTTP 429 o 5xx. Se envía un `User-Agent` que identifica el proyecto.
 
-## Pendiente
+## HTML recibido frente al DOM
 
-- Comparar el HTML recibido con el DOM que muestra el navegador en al menos cinco fichas.
+José Luis comparó en el navegador, el 2026-12-27, la respuesta HTTP de cinco fichas de categorías
+distintas con su DOM: *Batman: The Long Halloween*, *Thinking, Fast and Slow*, *Eragon*, *The Dinner
+Party* y *This Is Where It Ends*. En las cinco coinciden título, *breadcrumb*, descripción, precio,
+valoración, disponibilidad, tabla y portada. No hace falta ejecutar JavaScript para extraerlos.
+
+## Equipos
+
+| Equipo | CPU (núcleos / hilos) | GPU | RAM visible | Ollama |
+|---|---|---|---|---|
+| José Luis | AMD Ryzen 7 5700U (8 / 16) | Radeon Graphics integrada | 12,9 GiB | 0.40.26 |
+| Dany | AMD Ryzen 7 7445HS (6 / 12) | NVIDIA RTX 3050 6 GB y Radeon 740M | 15,2 GiB | 0.12.6 |
+
+Ambos con Windows 11 y `qwen2.5:3b` (`357c53fb659c`). La extracción y el enriquecimiento oficiales de
+M4 y la medición de latencia de M5 se ejecutaron en el equipo de José Luis. No se comprobó qué
+procesador usó Ollama durante esas corridas.
 
 ## Exploración del sitio: fichas
 

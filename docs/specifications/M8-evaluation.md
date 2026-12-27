@@ -124,6 +124,20 @@ rankings: José Luis q4 a q6 (`qrels_50_JA.csv`) y Dany q1 a q3 (`qrels_50_DM.cs
 se resuelven en `qrels_50.csv` antes de calcular métricas y se vuelve a ejecutar M7, para que
 `rankings_meta.json` registre el hash vigente.
 
+## Criterios por consulta
+
+José Luis y Dany los aceptaron el 2026-12-27, **después** de juzgar: describen el criterio aplicado y
+no cambiaron ningún grado. En todas, `0` es un libro sin relación.
+
+| Consulta | `2` | `1` |
+|---|---|---|
+| q1, guerra | El conflicto armado es central | La guerra es solo contexto o un episodio |
+| q2, asesinato | La trama gira en torno a resolverlo | Hay un asesinato, pero no se centra en resolverlo |
+| q3, propósito | Trata de encontrar sentido o cambiar de vida | Es un tema secundario |
+| q4, amor | La historia de amor es la trama principal | Hay romance como subtrama |
+| q5, fe | Trata de fe o del sentido de la existencia | Lo toca de forma puntual |
+| q6, memorias con humor | Relato real, propio y humorístico | Cumple en parte: propio, con poco humor |
+
 ## Por confirmar
 
 **Pooling.** El enunciado no dice cómo evaluar A y B completos con juicios de 50 libros. La

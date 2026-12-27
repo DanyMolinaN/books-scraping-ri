@@ -92,7 +92,7 @@ generar el informe.
   enunciado lo pide antes. Se anota sin mirar esas salidas y los extractores no se cambian después de
   ver las métricas.
 - En M4, `description` sale del HTML sin usar el LLM: ese campo no compara los dos métodos.
-- La latencia del LLM se midió en una corrida aparte, en otro equipo: no describe la ejecución que
+- La latencia del LLM se midió en una corrida aparte, en el mismo equipo: no describe la ejecución que
   produjo los valores evaluados.
 
 Las notas de anotación van en `data/gold_standard/annotation_notes.md`.

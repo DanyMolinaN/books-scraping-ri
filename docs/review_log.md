@@ -505,7 +505,7 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
 
 ### M5. Latencia del LLM sobre las 50 fichas
-- **Ejecutó:** José Luis, en macOS, sobre `data/latencia/`: 50 fichas con latencia.
+- **Ejecutó:** José Luis, en Windows 11, sobre `data/latencia/`: 50 fichas con latencia.
 - **Observado en la terminal:** 47 fichas con algún campo sin verificar, el mismo número que en
   `data/processed`, aunque no son exactamente las mismas. Mediana 140 s y media 161 s.
 - **Herramienta:** Claude, para añadir `--latencias` a `src.report`.
@@ -643,3 +643,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `docs/reports/conclusiones.md`.
 - **Verificado:** pruebas y `ruff`, sin red.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### Entrega: exploración, equipos y criterios
+- **Datos:** José Luis aportó el DOM de cinco fichas, el hardware de ambos equipos y que él ejecutó
+  la extracción y el enriquecimiento oficiales; Dany subió el enriquecimiento (PR #27).
+- **Criterios por consulta:** borrador de Claude, aceptado por José Luis y Dany después de juzgar.
+- **Corrección:** Claude había anotado macOS y «otro equipo» para la latencia; fue en el mismo equipo
+  con Windows 11.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.

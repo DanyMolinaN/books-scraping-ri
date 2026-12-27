@@ -143,7 +143,7 @@ xychart-beta
 
 - La robustez usa 10 fichas (cada una pesa 10 puntos) y una sola combinación de transformaciones,
   que toca justo las clases que usa el clásico.
-- La latencia del LLM se midió en una corrida aparte y en otro equipo. A 160,6 s de media, 1.000
+- La latencia del LLM se midió en una corrida aparte, en el mismo equipo. A 160,6 s de media, 1.000
   fichas tomarían unas 45 horas en ese equipo.
 - `description` no compara los dos métodos: ambos la extraen sin LLM.
 - Los resultados valen para `qwen2.5:3b` con el prompt `m4-v16`.

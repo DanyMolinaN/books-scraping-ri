@@ -41,5 +41,5 @@ Las pruebas iniciales no los detectaron. Varias revisiones se hicieron con ayuda
 
 Solo un sitio, una muestra casi sin campos ausentes, 10 fichas para la robustez y 6 consultas. El
 modelo denso truncó 17 de 50 documentos en A50. El *pooling* de A y B no está confirmado con el
-profesor, los juicios del *pool* no fueron independientes y las latencias se midieron en equipos
-distintos.
+profesor, los juicios del *pool* no fueron independientes y la latencia del LLM se midió en una corrida
+aparte de la que produjo los valores.
