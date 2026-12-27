@@ -585,3 +585,11 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   son de las copias con CRLF y no coinciden con los archivos de un clon sin esa conversión.
 - **Para M8:** A50 tiene 17 de 50 documentos truncados en el modelo denso. Cada persona juzgó tres
   consultas; el enunciado pide que ambos juzguen los 50 libros.
+
+### M8. Evaluación: especificación
+- **Pedido:** especificar M8 antes de implementar.
+- **Herramienta:** Claude.
+- **Resultado:** propuesta en `docs/specifications/M8-evaluation.md`. No hay código ni juicios nuevos.
+- **Verificado:** el tamaño del *pool* (79 pares) sobre `rankings.csv` y el ejemplo de NDCG a mano.
+- **No verificado:** solo se contrastó con el texto del paso 8, no con el enunciado completo.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
