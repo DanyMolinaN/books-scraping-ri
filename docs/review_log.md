@@ -541,3 +541,15 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Ejecutó:** Dany.
 - **Contraste a mano:** fichas `020cedda5d517ae3`, `0632d1e07710538a`, `06cfe5a8ad094770`, `07248e69e77192fa`, `07af396b68794f30`; resultado: coincide (títulos, categorías y descripciones consistentes entre A50, B50 y C50; en `0632d1e07710538a` se omite la categoría `Default` en B50/C50).
 - **Estado:** M6 cerrado (PR #29).
+
+### M7. Búsqueda: implementación
+- **Pedido:** implementar M7 tras la luz verde.
+- **Herramienta:** Claude.
+- **Resultado:** `src/retrieval.py` con BM25, recuperación densa y plantilla de qrels;
+  preprocesamiento y `stopwords_en.txt` tomados de Proyecto-1B-RI.
+- **Dependencias:** `fastembed==0.9.1` (embeddings en CPU), `numpy==2.5.4` (coseno) y
+  `py-rust-stemmers==0.1.8` (Snowball).
+- **Verificado:** `pytest` con un *embedder* falso, BM25 contra un ejemplo calculado, `ruff`.
+- **No verificado:** el modelo real no se descargó ni se ejecutó; no hay `queries.csv` ni qrels, así
+  que no hay rankings.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

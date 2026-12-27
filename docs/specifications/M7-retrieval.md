@@ -1,7 +1,7 @@
 # M7 · Motor de búsqueda
 
-**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** propuesta, pendiente de acuerdo y sin
-contrastar con el enunciado.
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** acordada (José Luis informó la luz
+verde el 2026-12-27); sin contrastar con el enunciado.
 
 ## Propósito
 
@@ -72,11 +72,13 @@ La primera vez descarga el modelo. Las pruebas usan un *embedder* falso, sin red
 - [ ] Sin qrels completos no se escribe ningún ranking.
 - [ ] Las pruebas pasan sin red ni descarga del modelo.
 
-## Por acordar con Dany
+## Decisiones
 
-1. **Modelo denso.** Se propone `bge-small-en-v1.5` porque admite 512 *tokens*; `all-MiniLM-L6-v2`,
-   usado en Proyecto-1B-RI, se configuró con 256 y recortaría más el corpus A.
-2. **Alcance.** Solo se ordenan los 50 documentos juzgados; A y B completos quedan fuera.
-3. **Puntuación 0 en BM25.** Omitirlos puede dejar menos de 5 resultados; M8 debe seguir dividiendo
-   P@5 entre 5.
-4. **Ubicación** de `queries.csv` y `qrels_50.csv` en `data/gold_standard/`.
+1. **Modelo denso:** `bge-small-en-v1.5`, porque admite 512 *tokens*.
+2. **Alcance:** solo se ordenan los 50 documentos juzgados; A y B completos quedan fuera.
+3. **Puntuación 0 en BM25:** se omiten; M8 sigue dividiendo P@5 entre 5.
+4. **Ubicación:** `queries.csv` y `qrels_50.csv` en `data/gold_standard/`.
+
+BM25 usa el factor `(k1 + 1)`, como en Proyecto-1B-RI. Los empates se deciden con la puntuación
+redondeada a 6 decimales. `uv run python -m src.retrieval --plantilla` crea `qrels_50.csv` con
+los pares y el grado vacío, sin sobrescribir uno existente.

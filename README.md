@@ -127,6 +127,8 @@ uv run python -m src.validation --robustez    # M5: métricas y robustez (requie
 uv run python -m src.report --latencias data/latencia  # M5: latencia del LLM de la corrida aparte
 uv run python -m src.report                   # M5: docs/reports/M5-resultados.md
 uv run python -m src.corpus                   # M6: data/processed/corpus/ (requiere M2, M3 y M4 v3)
+uv run python -m src.retrieval --plantilla    # M7: qrels_50.csv vacío (requiere queries.csv)
+uv run python -m src.retrieval                # M7: rankings.csv (requiere los qrels completos)
 ```
 
 ## Estructura
@@ -145,4 +147,3 @@ notebooks/           experimentos y resultados
 ## Pendiente de acordar
 
 - Cómo entregar el HTML original: `data/raw/` está en `.gitignore` y la entrega pide los HTML o una copia común con manifiesto y hashes.
-- Modelo de embeddings para M7.
