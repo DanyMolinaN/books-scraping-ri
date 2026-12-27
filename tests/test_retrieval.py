@@ -212,3 +212,37 @@ def test_keeps_only_the_first_ten_results(tmp_path):
 def test_full_catalog_must_match_and_contain_the_sample(tmp_path, corpora):
     with pytest.raises(retrieval.RetrievalError):
         _run(_data(tmp_path, corpora=corpora))
+
+
+# Casos de la revisión de Dany (PR #32).
+def test_review_bm25_penaliza_el_documento_largo():
+    docs = {"corto": ["cat"], "largo": ["cat", "dog", "dog", "dog", "dog"]}
+
+    scores = retrieval.bm25_scores(docs, ["cat"])
+
+    assert scores == {
+        "corto": pytest.approx(0.250692, abs=1e-6),
+        "largo": pytest.approx(0.143253, abs=1e-6),
+    }
+
+
+def test_review_empate_a_seis_decimales():
+    ranked = retrieval.rank({"b": 1.0000004, "a": 1.0000001})
+
+    assert [doc_id for doc_id, _ in ranked] == ["a", "b"]
+
+
+@pytest.mark.parametrize(("delimiter", "accepted"), [(",", True), (";", False)])
+def test_review_qrels_guardados_desde_excel(tmp_path, delimiter, accepted):
+    data_dir = _data(tmp_path)
+    path = data_dir / "gold_standard" / "qrels_50.csv"
+    with open(path, "w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.writer(file, delimiter=delimiter)
+        writer.writerow(["query_id", "doc_id", "relevance", "title"])
+        writer.writerows((q, d, grade, "Un título") for q, d, grade in _complete_qrels("2"))
+
+    if accepted:
+        assert (_run(data_dir) / "rankings.csv").is_file()
+    else:
+        with pytest.raises(retrieval.RetrievalError, match="columnas"):
+            _run(data_dir)
