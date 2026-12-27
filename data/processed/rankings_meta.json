@@ -1,0 +1,29 @@
+{
+  "top_k": 10,
+  "bm25": {
+    "k1": 1.2,
+    "b": 0.75
+  },
+  "dense": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "truncated": {
+      "A50": 17,
+      "B50": 0,
+      "C50": 0
+    }
+  },
+  "versions": {
+    "fastembed": "0.9.1",
+    "numpy": "2.5.4",
+    "py-rust-stemmers": "0.1.8"
+  },
+  "inputs_sha256": {
+    "gold_standard/queries.csv": "0551525a47a2de5d473a39e0aa161920b028d25ccb1a2ffe4a3aa9d0fbd2c03e",
+    "gold_standard/qrels_50.csv": "2ab6e70c0d9ebdd4e319d5278e2d1af5ac9a03c17d2146c5881232bdd0345f1e",
+    "processed/corpus/A50.csv": "b28bedf28719284ddbdeed01cd2e5295b4653489c121c751eda0909199e1a740",
+    "processed/corpus/B50.csv": "794360319eb3d4cab4cd4b70f8d69280661c6f92c8cecc30d17086482f430a03",
+    "processed/corpus/C50.csv": "baa9570f38f262602af92eeea002dc84b2d1fb3bf200c39ccca2d8e87a4617d8",
+    "processed/corpus/A.csv": "c08e816f4ea3423ad57621210888dcf34731285e42bfa6e4ce22671be51e215b",
+    "processed/corpus/B.csv": "d32c6aa06a6693e2e244eba9f4415556a66b9e58bd7e1156424ec24f49e434e5"
+  }
+}
