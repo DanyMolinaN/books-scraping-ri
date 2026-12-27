@@ -1,8 +1,8 @@
 # M6. Construcción del corpus
 
-**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Issue:** #23 · **Estado:** propuesta, sin
-código. Falta contrastarla con el enunciado (§4, §10 y §12) y acordar los puntos de
-[Por acordar](#por-acordar).
+**Desarrolla:** Dany Molina · **Revisa:** José Luis · **Issue:** #23 · **Estado:** especificación
+aprobada por José Luis con las decisiones de [Acordado](#acordado). Falta contrastarla con el
+enunciado (§4, §10 y §12).
 
 ## Propósito
 
@@ -25,8 +25,8 @@ M6 no accede a Internet, no llama a ningún modelo y no modifica sus entradas.
 
 - M2 descargó el catálogo y el HTML local coincide con su SHA-256. `data/raw/` no está en Git.
 - M3 tiene una fila por cada ficha `ok` de `crawl_log.csv`, con los mismos `doc_id`.
-- M4 enriqueció la muestra con `m4-enrichment-v2`. Las salidas `v1` no tienen evidencias y se
-  rechazan.
+- M4 enriqueció la muestra con `m4-enrichment-v3`. Las salidas `v1` y `v2` se rechazan: `v1` no
+  tiene evidencias y `v2` dejó `main_topic` nulo en todas las fichas.
 - `sample_50.csv` tiene 50 `doc_id` distintos y todos están en el catálogo.
 
 ## Corpus
@@ -48,20 +48,22 @@ la lista `evidence` ni añade inferencias rechazadas.
 
 ## Reglas del texto
 
-Iguales para los tres corpus, para que la diferencia entre ellos no venga de la limpieza.
+Las reglas 1, 2, 4 y 5 son iguales para los tres corpus; la 3 y la 6 solo se aplican a B y C.
 
-1. Unicode NFC, entidades HTML decodificadas y espacios colapsados. Las partes se unen con un salto
-   de línea. No se cambian mayúsculas ni se quitan acentos: el preprocesamiento es de M7.
+1. Unicode NFC, entidades HTML decodificadas, sin caracteres invisibles (guion opcional, espacio de
+   ancho cero, BOM) y con espacios colapsados. Las partes se unen con un salto de línea; en A, cada
+   fragmento de texto del HTML es una parte. No se cambian mayúsculas ni se quitan acentos: el preprocesamiento es de M7.
 2. Sin etiquetas añadidas (`Título:`, `Categoría:`) y sin marcadores de ausencia (`N/A`, `null`,
    `None`). Un dato ausente no aporta nada.
-3. Se omiten las categorías `Default` y `Add a comment`: son marcadores del sitio (219 de 1.000).
+3. En B y C se omiten las categorías `Default` y `Add a comment`: son marcadores del sitio (219 de 1.000).
    Siguen en los metadatos.
 4. Nunca se añaden al texto `doc_id`, `book_id`, precios, URLs ni fechas de captura.
-5. Se eliminan del texto, en los tres corpus: el UPC de la ficha, los números de 13 dígitos, las URLs,
-   los importes con símbolo de moneda y las fechas completas (día, mes y año, o ISO). Un año suelto se
-   conserva, porque forma parte de títulos como `Tuesday Nights in 1980`.
-6. Descripción: se quita `...more` del final y, si el párrafo empieza con un adelanto que se repite a
-   continuación, se quita el adelanto. En la salida de M3, 943 de 1.000 terminan en `...more` y unas
+5. Se eliminan del texto, en los tres corpus: el UPC de la ficha, los números de 13 dígitos, las URLs
+   (con esquema, con `www.` o con una ruta), los importes con símbolo de moneda y las fechas completas
+   (día, mes y año, o ISO; los meses, en inglés). Un año suelto se conserva, porque forma parte de
+   títulos como `Tuesday Nights in 1980`. Un nombre como `NPR.org` también se conserva.
+6. Descripción, en B y C: se quita `...more` del final y, solo si estaba, el adelanto que se repite
+   a continuación (comparado sin espacios y con al menos 8 caracteres). En la salida de M3, 943 de 1.000 terminan en `...more` y unas
    920 repiten su comienzo.
 
 A conserva el resto del texto visible, incluidos los menús, el aviso del sitio, las etiquetas de la
@@ -72,7 +74,7 @@ tabla y los títulos de «Products you recently viewed».
 | Archivo | Columnas y tipos |
 |---|---|
 | `A.csv`, `B.csv`, `A50.csv`, `B50.csv`, `C50.csv` | `doc_id` (texto), `text` (texto, puede ser vacío) |
-| `metadata.csv` | `doc_id`, `book_id`, `title`, `category`, `source_url`, `scraped_at` (texto, como en M3), `in_sample` (`0` o `1`), `has_enrichment` (`0` o `1`) |
+| `metadata.csv` | `doc_id`, `book_id`, `title`, `category`, `source_url`, `scraped_at` (texto, como en M3), `in_sample` (`0` o `1`), `has_enrichment` (`0` o `1`: aporta al menos una inferencia a C50) |
 | `report.csv` | Una fila por corpus, ver abajo |
 | `empty_text.csv` | `corpus`, `doc_id` (texto): una fila por cada documento con `text` vacío |
 
@@ -121,7 +123,7 @@ Ante un error no se escribe ningún archivo. Nunca se eliminan filas: una ficha 
 
 - **M3 → M6:** `books_classical.csv` con el esquema del README.
 - **M4 → M6:** `books_enriched.jsonl` según la [especificación de M4](M4-llm.md). Depende del cambio
-  que introduce `m4-enrichment-v2`. M6 no usa `books_llm.csv`.
+  que introduce `m4-enrichment-v3` (PR #27). M6 no usa `books_llm.csv`.
 - **M6 → M7:** los cinco archivos de corpus con `doc_id` y `text`. M7 indexa todas las filas,
   también las vacías, y obtiene los metadatos de `metadata.csv` si los necesita.
 
@@ -167,16 +169,20 @@ sin adelanto intacto; descripción y enriquecimiento ausentes; `doc_id` repetido
 distintos; documento con `text` vacío en B pero no en A, y ningún vacío; HTML alterado; muestra de
 49; `prompt_version` antigua; informe calculado a mano; dos ejecuciones iguales. Antes de pedir revisión, contrastar a mano cinco fichas reales.
 
-## Por acordar
+## Acordado
 
-- **«Recently viewed» en A.** La regla actual lo conserva por ser texto visible, pero mete en cada
-  ficha títulos de otros libros según el orden de descarga. La alternativa es quitar ese bloque.
-- **Alcance de «sin fechas».** Se propone quitar fechas completas y conservar años sueltos (137
-  descripciones mencionan alguno).
-- **Importes en descripciones.** La regla 5 también borra cantidades que son parte del argumento
-  (15 descripciones tienen alguna).
-- **Categorías `Default` y `Add a comment`.** Omitirlas se aparta de «B usa la categoría de M3».
-  En A siguen apareciendo, porque son texto de la página.
-- **Limpieza de la descripción.** Aplicar la regla 6 también a A modifica su texto visible.
-- **Idioma de las inferencias** de M4, que afecta a C50.
-- **C completo.** Haría falta enriquecer las 1.000 fichas.
+Decisiones de José Luis al aprobar la especificación:
+
+- A conserva «Products you recently viewed»: es ruido de la página.
+- A, B y C eliminan UPC, URLs, importes y fechas completas. Los años sueltos se conservan.
+- La limpieza de `...more` y del adelanto repetido se aplica a B y C, no a A.
+- B omite las categorías `Default` y `Add a comment`; siguen en los metadatos.
+- C solo se genera para la muestra (C50).
+
+## Limitaciones conocidas
+
+- El título `11/22/63` es una fecha completa: esa ficha queda sin título en B (no está en la muestra).
+- El enriquecimiento de M4 pide inglés, pero M6 no comprueba ni traduce el idioma.
+- M4 puede repetir un valor en dos listas; C50 no lo deduplica.
+- En una descripción (`d340d9cfb1e321c3`) el adelanto difiere del texto por un error de codificación
+  del sitio y no se quita.
