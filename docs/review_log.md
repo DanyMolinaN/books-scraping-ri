@@ -488,3 +488,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Contraste (Claude):** B, B50 y C50 ocupan los mismos bytes que en la prueba con HTML sustituto.
 - **No revisado:** el contenido de A y el contraste a mano de cinco fichas reales.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: contraste y finales de línea
+- **Herramienta:** Claude.
+- **Verificado sobre el corpus subido:** los conjuntos de `doc_id` coinciden; A, B y C50 sin URLs,
+  importes ni números de 13 dígitos, y A sin el UPC de su ficha. La descripción de B aparece en A en
+  las 50 de la muestra. Se miraron cinco fichas en A50, B50 y C50.
+- **Error detectado:** Git convirtió los finales de línea y los CSV quedaron con menos bytes que los de
+  `report.csv`. `.gitattributes` excluye el corpus de la conversión.
+- **No ejecutado:** el contraste de esas cinco fichas contra la página, que hace Dany.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
