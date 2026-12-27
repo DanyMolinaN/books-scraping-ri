@@ -498,6 +498,39 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `report.csv`. `.gitattributes` excluye el corpus de la conversión.
 - **No ejecutado:** el contraste de esas cinco fichas contra la página, que hace Dany.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M5. Latencia del LLM sobre las 50 fichas
+- **Ejecutó:** José Luis, en macOS, sobre `data/latencia/`: 50 fichas con latencia.
+- **Observado en la terminal:** 47 fichas con algún campo sin verificar, el mismo número que en
+  `data/processed`, aunque no son exactamente las mismas. Mediana 140 s y media 161 s.
+- **Herramienta:** Claude, para añadir `--latencias` a `src.report`.
+- **Verificado:** pruebas sin red ni Ollama y `ruff`.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M4 y M6. Aprobaciones de José Luis registradas en GitHub
+- **M4:** aprobó el [PR #27](https://github.com/DanyMolinaN/books-scraping-ri/pull/27), con el
+  enriquecimiento `m4-enrichment-v3`. Cierra los «pendiente de la revisión de José Luis» de M4 sobre
+  ese enriquecimiento.
+- **M6:** aprobó el [PR #29](https://github.com/DanyMolinaN/books-scraping-ri/pull/29).
+- **Herramienta:** Claude, que consultó las revisiones en GitHub y no evaluó los cambios.
+
+### M5. Gold standard: unión de las filas de José Luis y Dany
+- **Pedido:** dejar las 50 filas en `gold_extraction.csv`.
+- **Herramienta:** Claude.
+- **Hecho:** las filas 26 a 50, anotadas por Dany, se añadieron tras las 1 a 25 en el orden de
+  `sample_50.csv`. El agente no escribió ni corrigió ningún valor.
+- **Verificado:** las 50 filas coinciden con los dos archivos de origen y pasan la comprobación de
+  formato y de carga. No se compararon con las fichas ni con las salidas de M3 o M4.
+- **Verificación:** Dany informa que revisó las filas 1 a 25 en cada página, sin desacuerdos.
+- **Pendiente:** que José Luis verifique las filas 26 a 50; M5 no se ha ejecutado.
+
+### M5. Resultados, análisis y conclusiones
+- **Gold:** 50 fichas; José Luis anotó 1 a 25 y Dany 26 a 50, con verificación cruzada.
+- **Ejecutó:** José Luis: métricas, robustez e informe.
+- **Herramienta:** Claude redactó el análisis y las conclusiones a partir del informe y de
+  `llm_evidence.jsonl`.
+- **No verificado:** el HTML original no estaba disponible para Claude.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
 ### M6. Corpus: cierre
 - **Ejecutó:** Dany.
 - **Contraste a mano:** fichas `020cedda5d517ae3`, `0632d1e07710538a`, `06cfe5a8ad094770`, `07248e69e77192fa`, `07af396b68794f30`; resultado: coincide (títulos, categorías y descripciones consistentes entre A50, B50 y C50; en `0632d1e07710538a` se omite la categoría `Default` en B50/C50).

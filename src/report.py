@@ -9,7 +9,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 from src.classical_scraper import extract
-from src.common import atomic_write, read_csv
+from src.common import atomic_write, csv_bytes, read_csv
 from src.validation import CAMPOS, EXTRACTORES, classify, run
 
 NOMBRES = {"classical": "Clásico", "llm": "LLM"}
@@ -65,6 +65,27 @@ def _classical_latency(data_dir: Path, sample: list[str]) -> list[float]:
             extract(path.read_bytes(), log[doc_id]["final_url"])
             seconds.append(time.perf_counter() - started)
     return seconds
+
+
+def importar_latencias(origen: Path, data_dir: Path) -> int:
+    """Copia la latencia por ficha de la muestra desde otra corrida de M4."""
+    path = origen / "processed" / "llm_evidence.jsonl"
+    if not path.is_file():
+        raise ValueError(f"falta {path}")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    seconds = {
+        item["doc_id"]: item["latency_s"]
+        for item in map(json.loads, filter(str.strip, lines))
+        if "latency_s" in item
+    }
+    sample = [r["doc_id"] for r in read_csv(data_dir / "gold_standard" / "sample_50.csv")]
+    missing = [doc_id for doc_id in sample if doc_id not in seconds]
+    if not sample or missing:
+        raise ValueError(f"faltan latencias de {len(missing)} de {len(sample)} fichas")
+    rows = [{"doc_id": doc_id, "seconds": seconds[doc_id]} for doc_id in sample]
+    target = data_dir / "processed" / "latencia_llm.csv"
+    atomic_write(target, csv_bytes(rows, ["doc_id", "seconds"]))
+    return len(rows)
 
 
 def _evidence_rate(data_dir: Path, sample: list[str]) -> tuple[int, int]:
@@ -166,7 +187,7 @@ def build(data_dir: Path = Path("data")) -> str:
 
     lines += [
         f"Las latencias no son comparables ficha a ficha: la del LLM cubre {len(llm)} de "
-        f"{len(sample)} fichas (transcrita de la terminal, sin el enriquecimiento) y la del "
+        f"{len(sample)} fichas (incluye reintentos; excluye descarga y enriquecimiento) y la del "
         f"clásico, {len(classical)}.",
         "",
     ]
@@ -232,7 +253,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="M5: informe de resultados")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--salida", type=Path, default=Path("docs/reports/M5-resultados.md"))
+    parser.add_argument(
+        "--latencias", type=Path, help="carpeta de la corrida aparte de la que copiar latencias"
+    )
     args = parser.parse_args()
+    if args.latencias:
+        try:
+            total = importar_latencias(args.latencias, args.data_dir)
+        except ValueError as error:
+            print(error)
+            return 1
+        print(f"Latencias de {total} fichas guardadas")
+        return 0
     if args.salida.exists():
         print(f"{args.salida} ya existe: muévelo para no perder tu análisis")
         return 1
