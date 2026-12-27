@@ -416,3 +416,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   un Ollama simulado, se hicieron 49 peticiones y ninguna de extracción; `llm_evidence.jsonl` quedó
   igual y `books_llm.csv` solo sumó la fila vacía de `2a5a019f5559ce4d`.
 - **No ejecutado:** la corrida real con `qwen2.5:3b` y la descarga del HTML.
+
+### M5. Decisiones de evaluación
+- **Pedido:** cerrar los puntos por acordar de M5.
+- **Herramienta:** Claude propuso las decisiones y José Luis pidió aplicarlas.
+- **Corregido:** una fila vacía cuenta como error de ejecución; formato de anotación del gold.
+- **Verificado:** pruebas y `ruff`, sin red ni Ollama. La nueva medición de latencia no se ha ejecutado.
+- **Aceptado o rechazado:** pendiente de la confirmación de Dany.
