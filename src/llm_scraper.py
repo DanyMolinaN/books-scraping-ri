@@ -17,11 +17,12 @@ from urllib.request import Request
 
 from bs4 import BeautifulSoup
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, create_model
+from pydantic.json_schema import SkipJsonSchema
 
 from src.common import atomic_write, csv_bytes, read_csv
 
 PROMPT_VERSION = "m4-v16"  # también cambia si cambia la verificación
-ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v2"  # también cambia si cambia la verificación
+ENRICHMENT_PROMPT_VERSION = "m4-enrichment-v3"  # también cambia si cambia la verificación
 CLEANING_VERSION = "literal-strip-v1"
 DEFAULT_TIMEOUT = 120
 MAX_ATTEMPTS = 3
@@ -240,7 +241,8 @@ class EnrichmentResponse(BaseModel):
         json_schema_extra={"required": ["main_topic", "secondary_topics", "keywords", "audience"]},
     )
 
-    main_topic: Inference | None = None
+    # El null no va en el esquema: el modelo lo elegía siempre.
+    main_topic: Inference | SkipJsonSchema[None] = None
     secondary_topics: list[Inference] = Field(default_factory=list)
     keywords: list[Inference] = Field(default_factory=list)
     audience: list[Inference] = Field(default_factory=list)
@@ -627,7 +629,8 @@ def _enrichment_prompt(record: dict[str, str]) -> str:
         "clave y hasta cinco públicos lectores como inferencias sobre el libro. Usa únicamente "
         "el título y la descripción siguientes. Cada elemento lleva value y evidence, y evidence "
         "es una cita literal y corta del título o de la descripción que lo sustenta. Si no hay "
-        "sustento, main_topic es null y las listas quedan vacías. Escribe todos los value en "
+        "sustento, las listas quedan vacías; main_topic es obligatorio: propone la temática que "
+        "mejor resuma el libro, con su cita. Escribe todos los value en "
         "inglés; evidence se copia tal como aparece, sin traducir.\n"
         f"Datos del libro: {json.dumps(base, ensure_ascii=False)}"
     )

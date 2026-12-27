@@ -1172,3 +1172,13 @@ def test_el_prompt_de_enriquecimiento_solo_usa_titulo_y_descripcion():
 
     assert "Titulo" in prompt and "Texto" in prompt and "Categoria-X" not in prompt
     assert "value en inglés" in prompt and "sin traducir" in prompt
+    assert "main_topic es obligatorio" in prompt and "main_topic es null" not in prompt
+
+
+def test_el_esquema_no_deja_al_modelo_responder_null_en_main_topic():
+    # En la corrida real con v2 devolvió null en las 49 fichas.
+    esquema = EnrichmentResponse.model_json_schema()
+
+    assert "main_topic" in esquema["required"]
+    assert "null" not in json.dumps(esquema["properties"]["main_topic"].get("anyOf", []))
+    assert EnrichmentResponse().main_topic is None  # un intento fallido sigue sin temática
