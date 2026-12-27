@@ -6,7 +6,7 @@ A partir de hasta 1.000 fichas de [Books to Scrape](https://books.toscrape.com/)
 
 **Integrantes:** José Luis Andino (**A**, [@Andro2k](https://github.com/Andro2k)) · Dany Molina (**B**, [@DanyMolinaN](https://github.com/DanyMolinaN))
 
-> **Estado:** ambiente preparado. M1 y M3 están integrados y M2 está pendiente de revisión en su rama; el avance se sigue en [docs/estado.md](docs/estado.md).
+> **Estado:** el avance de cada módulo se sigue en [docs/estado.md](docs/estado.md).
 
 ## Reparto del trabajo
 
@@ -118,9 +118,13 @@ segundos por defecto; en CPU puede necesitar un valor mayor según el modelo.
 
 ```bash
 uv run python -m src.crawler        # M1: data/processed/urls.csv y las páginas del catálogo
+uv run python -m src.downloader     # M2: HTML en data/raw/ y crawl_log.csv
 uv run python -m src.classical_scraper  # M3: books_classical.csv (requiere la salida de M2)
 uv run --env-file .env python -m src.llm_scraper --limit 1  # M4: extractor local Ollama
 uv run --env-file .env python -m src.llm_scraper  # corrida completa; reanuda (--retry-failed repite fallos)
+uv run python -m src.validation --preparar    # M5: data/muestra/ y data/variantes/
+uv run python -m src.validation --robustez    # M5: métricas y robustez (requiere el gold)
+uv run python -m src.report                   # M5: docs/reports/M5-resultados.md
 ```
 
 ## Estructura

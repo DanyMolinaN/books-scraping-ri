@@ -34,9 +34,7 @@ red, HTTP 429 o 5xx. Se envía un `User-Agent` que identifica el proyecto.
 
 ## Pendiente
 
-- Inspeccionar en el navegador al menos cinco fichas de distintas categorías y documentar los
-  selectores de cada atributo (ambos, con el HTML de M2).
-- Comparar el HTML recibido con el DOM inspeccionado en esas fichas.
+- Comparar el HTML recibido con el DOM que muestra el navegador en al menos cinco fichas.
 
 ## Exploración del sitio: fichas
 
