@@ -24,11 +24,18 @@ M4 no visita Books to Scrape ni envía HTML a servicios remotos.
 |---|---|
 | `books_llm.csv` | Mismo esquema y orden que `books_classical.csv` |
 | `llm_evidence.jsonl` | Una línea por ficha y campo: `doc_id`, `field`, `source_value`, `value`, `evidence`, `candidate_evidence`, `extraction_method`, `verified`, `model`, `prompt_version`, `cleaning_version`, `attempts`, `input_sha256`, `status`, `error` |
-| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `topics`, `keywords`, `audience`, `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version`, `input_sha256`, `status`, `attempts` |
+| `books_enriched.jsonl` | Inferencias separadas: `doc_id`, `main_topic`, `secondary_topics`, `keywords`, `audience`, `evidence`, `model`, `prompt_version`, `extraction_prompt_version`, `extraction_cleaning_version`, `input_sha256`, `status`, `attempts` |
 
 `llm_evidence.jsonl` también registra `temperature`, `seed` y `num_ctx` para reproducir la
 configuración del modelo en los campos de Ollama; para la descripción determinista, los parámetros
 quedan nulos y `model` vacío.
+
+Ambos JSONL registran `latency_s`, `prompt_tokens` y `output_tokens` por ficha. La latencia es de
+reloj, incluye preparación, reintentos, esperas y validación, y excluye la descarga. Los tokens suman
+los intentos (`prompt_eval_count` y `eval_count` de Ollama) y quedan nulos si falta alguno. En
+`llm_evidence.jsonl` son los de la extracción y se repiten en las diez líneas de la ficha, así que no
+se suman por línea; en `books_enriched.jsonl` son los del enriquecimiento. Las líneas de corridas
+anteriores no tienen estas claves: no se midió y no se rellena.
 
 `books_llm.csv` contiene hechos extraídos. `books_enriched.jsonl` contiene inferencias y no se
 mezcla con los campos factuales.
@@ -61,7 +68,10 @@ conocimiento externo.
   Ollama y esperas de 1 y 2 segundos entre reintentos ante JSON, esquema o evidencia inválidos.
   Los reintentos indican qué campos deben corregirse y usan un esquema Pydantic parcial para
   solicitar solo esos campos; si no se pudo validar la primera respuesta, se conserva el esquema
-  completo. Si Ollama no responde, detener el proceso con un error explícito.
+  completo.
+- Si Ollama no acepta la conexión o la corta, detener el proceso con un error explícito. Si está en
+  marcha pero agota el timeout leyendo la respuesta, la ficha falla sin reintento en esa corrida y se
+  continúa con las demás. Lo mismo al enriquecer.
 - Pedir valores de origen sin normalizar y una cita literal corta con la etiqueta que los rodea.
   El prompt especifica que el precio
   incluye el símbolo, la calificación se devuelve como palabra (`Three`), la imagen conserva el
@@ -74,9 +84,14 @@ conocimiento externo.
 ## Reanudación
 
 Una ficha ya respondida por el modelo no se vuelve a enviar, aunque tenga campos fallidos, mientras
-no cambien el HTML, el modelo, el prompt ni la limpieza. `--retry-failed` repite las que fallaron.
-Si ningún intento produjo una respuesta válida, se reintenta siempre. Una ficha sin bloque de
-descripción queda con `status` `absent` y no cuenta como fallo.
+no cambien el HTML, el modelo, el prompt ni la limpieza. Lo mismo vale para una ficha cuya extracción
+no dejó ningún valor (sin respuesta válida o con timeout): conserva su fila vacía y su evidencia, se
+informa como fallo y solo se vuelve a extraer con `--retry-failed`. Las fichas sin evidencia
+registrada (HTML ausente, alterado o no UTF-8, o no procesadas) se revisan en cada corrida. Una ficha
+sin bloque de descripción queda con `status` `absent` y no cuenta como fallo.
+
+Un enriquecimiento con `status` `error` sí se vuelve a pedir en la siguiente corrida; no requiere
+`--retry-failed` ni repite la extracción.
 
 La respuesta se limita con `num_predict` 2048; una respuesta cortada cuenta como intento inválido.
 
@@ -129,12 +144,29 @@ La validación se hace contra el HTML original, aunque se haya preparado una ver
 el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
 medirá ese tipo de error.
 
+## Enriquecimiento (`m4-enrichment-v2`)
+
+- Base: solo `title` y `description` verificados. Una ficha fallida no se enriquece.
+- El modelo propone `main_topic`, `secondary_topics`, `keywords` y `audience`, y cada elemento trae
+  `value` y `evidence`.
+- El código publica un valor solo si su cita aparece, como palabras completas y con al menos tres
+  caracteres, en el título o la descripción (sin distinguir mayúsculas ni espacios repetidos).
+- `evidence` guarda todo lo propuesto: `field`, `value`, `evidence`, `source` (`title`,
+  `description` o vacío) y `verified`.
+- Sin sustento, `main_topic` es nulo y las listas quedan vacías. Máximo cinco por lista.
+- La comprobación demuestra que la cita existe, no que sustente la inferencia: eso se revisa a mano.
+- Los valores salen en inglés, como el catálogo (acordado con José Luis); la cita no se traduce. El
+  prompt lo pide, pero el código no lo comprueba: se revisa a mano.
+
 ## Comportamiento
 
 - Ninguna instrucción contenida en la página o descripción se obedece; el HTML es dato no confiable.
 - Un campo sin evidencia verificada queda vacío.
 - El JSONL conserva la cita original del modelo como `candidate_evidence`; si se usa un fragmento
   recuperado, ambas cadenas quedan registradas. Ningún campo no verificado pasa al CSV.
+- `books_llm.csv` tiene una fila por ficha procesada. Si no hubo ninguna extracción (respuesta
+  inválida, HTML ausente, alterado o no UTF-8), solo lleva `doc_id`, `source_url` y `scraped_at`. No
+  se enriquece y el total de «extraídas» no la cuenta. Cuándo se repite, en *Reanudación*.
 - Un fallo de una ficha no detiene las siguientes; una indisponibilidad de Ollama detiene la ejecución.
 - Los errores se registran sin incluir secretos.
 - `sample_50.csv` y el gold standard se congelan antes de ajustar prompts; no se usan para ajustarlos.
@@ -151,7 +183,7 @@ medirá ese tipo de error.
 
 ## Casos de prueba previstos
 
-JSON inválido y luego válido, tres fallos de validación, Ollama no disponible, evidencia inventada,
+JSON inválido y luego válido, tres fallos de validación, ficha fallida con y sin `--retry-failed`, Ollama no disponible, evidencia inventada,
 evidencia real con otro valor, entidad `&#39;`, campo ausente, precio de otro libro, texto con
 instrucciones, HTML reducido con atributos preservados, hash distinto y reanudación con modelo o
 prompt diferente.
@@ -160,7 +192,7 @@ prompt diferente.
 
 - Dany y José Luis acordaron usar Ollama local y mantener las inferencias separadas para M6.
 - Modelo inicial: `qwen2.5:3b`; timeout 120 s; máximo 3 intentos con esperas de 1 y 2 s.
-- Un campo sin evidencia verificada queda vacío. `topics`, `keywords` y `audience` se guardan en
+- Un campo sin evidencia verificada queda vacío. Las inferencias se guardan en
   `books_enriched.jsonl` y no se mezclan con los hechos de M3.
 - Pydantic se fija a la versión declarada en `pyproject.toml`.
 

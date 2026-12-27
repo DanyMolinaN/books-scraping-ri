@@ -29,7 +29,6 @@ def test_el_upc_conserva_los_ceros_al_reanudar(tmp_path):
     assert read_csv(tmp_path / "processed" / "books_llm.csv")[0]["book_id"] == "001234"
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: una fila por ficha aunque falle")
 def test_una_ficha_fallida_conserva_su_fila(tmp_path):
     crear_entrada(tmp_path, "d1")
     errores = [OllamaResponseError("sin JSON")] * 3
@@ -40,7 +39,6 @@ def test_una_ficha_fallida_conserva_su_fila(tmp_path):
     assert [fila["doc_id"] for fila in filas] == ["d1"]
 
 
-@pytest.mark.xfail(strict=True, reason="el timeout de una ficha detiene toda la corrida")
 def test_un_timeout_no_se_trata_como_ollama_apagado(monkeypatch):
     def agotar(*args, **kwargs):
         raise TimeoutError("timed out")
@@ -54,7 +52,6 @@ def test_un_timeout_no_se_trata_como_ollama_apagado(monkeypatch):
     assert not isinstance(error.value, OllamaUnavailableError)
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: el enriquecimiento guarda evidencias")
 def test_el_enriquecimiento_guarda_evidencias(tmp_path):
     crear_entrada(tmp_path, "d1")
 
@@ -64,7 +61,6 @@ def test_el_enriquecimiento_guarda_evidencias(tmp_path):
     assert any("evidence" in clave for clave in json.loads(texto.splitlines()[0]))
 
 
-@pytest.mark.xfail(strict=True, reason="enunciado §10: registrar la latencia por documento")
 def test_se_registra_la_latencia_por_ficha(tmp_path):
     crear_entrada(tmp_path, "d1")
 

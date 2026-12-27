@@ -16,6 +16,7 @@ from src.llm_scraper import (
     ExtractionResponse,
     OllamaClient,
     OllamaExtractionResponse,
+    OllamaTimeoutError,
     OllamaUnavailableError,
     clean_html,
     normalize_fields,
@@ -76,6 +77,10 @@ def respuesta_extraccion(title="Test Book", title_evidence="<h1>Test Book</h1>")
     return ExtractionResponse.model_validate(fields)
 
 
+def inferencia(valor, cita):
+    return {"value": valor, "evidence": cita}
+
+
 def error_esquema():
     with pytest.raises(ValidationError) as error:
         ExtractionResponse.model_validate({})
@@ -115,6 +120,7 @@ class FakeClient:
         self.timeout = 120
         self.seed = 42
         self.num_ctx = 8192
+        self.last_usage = None
         self.calls = []
 
     def generate(self, prompt, response_model):
@@ -193,14 +199,15 @@ def test_esquema_ollama_no_solicita_description():
 def test_enriquecimiento_ausente_se_representa_con_listas_vacias():
     resultado = EnrichmentResponse.model_validate({})
 
-    assert resultado.topics == []
+    assert resultado.main_topic is None
+    assert resultado.secondary_topics == []
     assert resultado.keywords == []
     assert resultado.audience == []
 
 
 def test_rechaza_elementos_no_textuales_en_el_enriquecimiento():
     with pytest.raises(ValidationError):
-        EnrichmentResponse.model_validate({"topics": ["Poetry", 7]})
+        EnrichmentResponse.model_validate({"keywords": [{"value": 7, "evidence": "Poetry"}]})
 
 
 def test_limpia_secciones_sin_reserializar_ni_perder_atributos():
@@ -759,7 +766,12 @@ def test_run_preserva_salidas_previas_si_ollama_falla_antes_de_procesar(tmp_path
 
 def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
     crear_entrada(tmp_path, "book-1")
-    enrichment = EnrichmentResponse(topics=["Poetry"], keywords=["friendship"], audience=["Adults"])
+    enrichment = EnrichmentResponse(
+        main_topic=inferencia("Poetry", "book"),
+        secondary_topics=[inferencia("Quality", "fine")],
+        keywords=[inferencia("friendship", "A 'fine' book")],
+        audience=[inferencia("Adults", "book")],
+    )
     cliente = FakeClient(respuesta_extraccion(), enrichment)
 
     assert run(tmp_path, cliente) == (1, [])
@@ -767,7 +779,8 @@ def test_run_guarda_enriquecimiento_aparte_de_los_hechos(tmp_path):
     output = tmp_path / "processed" / "books_enriched.jsonl"
     enriched = json.loads(output.read_text(encoding="utf-8"))
     assert enriched["doc_id"] == "book-1"
-    assert enriched["topics"] == ["Poetry"]
+    assert enriched["main_topic"] == "Poetry"
+    assert enriched["secondary_topics"] == ["Quality"]
     assert enriched["keywords"] == ["friendship"]
     assert enriched["audience"] == ["Adults"]
     assert enriched["status"] == "ok" and enriched["attempts"] == 1
@@ -787,14 +800,14 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     cliente = FakeClient(
         respuesta_extraccion(),
         error_esquema(),
-        EnrichmentResponse(topics=["Poetry"]),
+        EnrichmentResponse(main_topic=inferencia("Poetry", "book")),
     )
 
     assert run(tmp_path, cliente, sleep=esperas.append) == (1, [])
     assert esperas == [1]
     enriched_path = tmp_path / "processed" / "books_enriched.jsonl"
     enriched = json.loads(enriched_path.read_text(encoding="utf-8"))
-    assert enriched["topics"] == ["Poetry"] and enriched["attempts"] == 2
+    assert enriched["main_topic"] == "Poetry" and enriched["attempts"] == 2
 
     cached = FakeClient()
     assert run(tmp_path, cached) == (1, [])
@@ -809,7 +822,7 @@ def test_run_reintenta_y_reanuda_enriquecimiento_por_hash_modelo_y_prompt(tmp_pa
     assert llamadas_de_tipo(different_model, EnrichmentResponse) == 1
 
     new_enrichment_prompt = FakeClient(EnrichmentResponse(), model="otro-modelo")
-    monkeypatch.setattr(m4, "ENRICHMENT_PROMPT_VERSION", "m4-enrichment-v2")
+    monkeypatch.setattr(m4, "ENRICHMENT_PROMPT_VERSION", "m4-enrichment-distinta")
     assert run(tmp_path, new_enrichment_prompt) == (1, [])
     assert llamadas_de_tipo(new_enrichment_prompt, ExtractionResponse) == 0
     assert llamadas_de_tipo(new_enrichment_prompt, EnrichmentResponse) == 1
@@ -906,6 +919,31 @@ def test_reanuda_fichas_con_campos_fallidos_y_solo_repite_si_se_pide(tmp_path):
     assert run(tmp_path, buena, retry_failed=True, sleep=lambda s: None) == (1, [])
 
 
+@pytest.mark.parametrize(
+    "respuestas",
+    [[error_esquema()] * 3, [OllamaTimeoutError("Timeout de 120 s")]],
+    ids=["sin-json-valido", "timeout"],
+)
+def test_una_ficha_sin_ningun_valor_solo_se_reintenta_con_retry_failed(tmp_path, respuestas):
+    # Como 2a5a019f5559ce4d en la muestra: falló sin dejar ningún valor de origen.
+    crear_entrada(tmp_path, "book-1")
+    run(tmp_path, FakeClient(*respuestas), sleep=lambda _: None)
+    procesados = tmp_path / "processed"
+    salidas = ("books_llm.csv", "llm_evidence.jsonl")
+    antes = [(procesados / nombre).read_bytes() for nombre in salidas]
+
+    cliente = FakeClient()
+    total, errores = run(tmp_path, cliente, sleep=lambda _: None)
+
+    assert cliente.calls == []
+    assert total == 0 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert [(procesados / nombre).read_bytes() for nombre in salidas] == antes
+
+    reintento = FakeClient(respuesta_extraccion())
+    assert run(tmp_path, reintento, retry_failed=True) == (1, [])
+    assert llamadas_de_tipo(reintento, OllamaExtractionResponse) == 1
+
+
 def test_un_valor_que_no_se_puede_normalizar_no_queda_verificado():
     fields = respuesta_extraccion().model_dump()
     fields["rating"] = {"value": "star-rating", "evidence": '<p class="star-rating Three">'}
@@ -953,3 +991,184 @@ def test_locate_literal_no_se_dispara_con_espacios_y_etiquetas():
 
     assert m4._locate_literal(cita, pagina) == ""
     assert time.perf_counter() - inicio < 2
+
+
+def test_una_ficha_fallida_no_se_enriquece_y_se_puede_reintentar(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    fallida = FakeClient(error_esquema(), error_esquema(), error_esquema())
+
+    total, errores = run(tmp_path, fallida, sleep=lambda _: None)
+
+    assert total == 0 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(fallida, EnrichmentResponse) == 0
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        fila = next(csv.DictReader(file))
+    vacios = set(m4.CSV_FIELDS) - {"doc_id", "source_url", "scraped_at"}
+    assert all(fila[campo] == "" for campo in vacios)
+
+    assert run(tmp_path, FakeClient(respuesta_extraccion()), retry_failed=True) == (1, [])
+
+
+def test_limit_no_borra_la_fila_de_una_ficha_fallida(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(respuesta_extraccion(), error_esquema(), error_esquema(), error_esquema())
+    run(tmp_path, cliente, sleep=lambda _: None)
+
+    run(tmp_path, FakeClient(), limit=1)
+
+    with open(tmp_path / "processed" / "books_llm.csv", encoding="utf-8", newline="") as file:
+        assert [fila["doc_id"] for fila in csv.DictReader(file)] == ["book-1", "book-2"]
+
+
+def test_un_timeout_no_detiene_las_demas_fichas(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(OllamaTimeoutError("Timeout de 120 s"), respuesta_extraccion())
+
+    total, errores = run(tmp_path, cliente)
+
+    assert total == 1 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(cliente, OllamaExtractionResponse) == 2
+    assert run(tmp_path, FakeClient(respuesta_extraccion()), retry_failed=True) == (2, [])
+
+
+def test_un_timeout_al_enriquecer_conserva_los_hechos_y_sigue(tmp_path):
+    crear_entrada(tmp_path, "book-1", "book-2")
+    cliente = FakeClient(
+        respuesta_extraccion(),
+        respuesta_extraccion(),
+        OllamaTimeoutError("Timeout de 120 s"),
+        EnrichmentResponse(),
+    )
+
+    total, errores = run(tmp_path, cliente)
+
+    assert total == 2 and [doc_id for doc_id, _ in errores] == ["book-1"]
+    assert llamadas_de_tipo(cliente, EnrichmentResponse) == 2
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        urllib.error.URLError(ConnectionRefusedError("rechazada")),
+        urllib.error.URLError(TimeoutError("sin conexión")),
+        ConnectionResetError("cortada"),
+    ],
+)
+def test_sin_conexion_con_ollama_si_detiene_la_corrida(monkeypatch, fallo):
+    def fallar(*args, **kwargs):
+        raise fallo
+
+    monkeypatch.setattr(urllib.request, "urlopen", fallar)
+
+    with pytest.raises(OllamaUnavailableError):
+        OllamaClient("qwen2.5:3b", "http://127.0.0.1:11434").generate("x", OllamaExtractionResponse)
+
+
+class ClienteConConsumo(FakeClient):
+    def generate(self, prompt, response_model):
+        self.last_usage = {"prompt_tokens": 100, "output_tokens": 10}
+        return super().generate(prompt, response_model)
+
+
+def leer_jsonl(ruta):
+    return [json.loads(linea) for linea in ruta.read_text(encoding="utf-8").splitlines()]
+
+
+def test_suma_los_tokens_de_todos_los_intentos_de_la_ficha(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    cliente = ClienteConConsumo(error_esquema(), respuesta_extraccion())
+
+    run(tmp_path, cliente, sleep=lambda _: None)
+
+    evidencia = leer_jsonl(tmp_path / "processed" / "llm_evidence.jsonl")
+    assert {(e["prompt_tokens"], e["output_tokens"]) for e in evidencia} == {(200, 20)}
+    assert all(e["latency_s"] >= 0 for e in evidencia)
+    enriquecida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert (enriquecida["prompt_tokens"], enriquecida["output_tokens"]) == (100, 10)
+
+
+def test_sin_dato_de_consumo_los_tokens_quedan_nulos(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+
+    run(tmp_path, FakeClient(respuesta_extraccion()))
+
+    evidencia = leer_jsonl(tmp_path / "processed" / "llm_evidence.jsonl")
+    assert {(e["prompt_tokens"], e["output_tokens"]) for e in evidencia} == {(None, None)}
+
+
+def test_reanudar_no_inventa_metricas_en_evidencia_antigua(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    run(tmp_path, FakeClient(respuesta_extraccion()))
+    ruta = tmp_path / "processed" / "llm_evidence.jsonl"
+    antigua = [
+        {k: v for k, v in e.items() if k not in ("latency_s", "prompt_tokens", "output_tokens")}
+        for e in leer_jsonl(ruta)
+    ]
+    ruta.write_text("".join(json.dumps(e) + "\n" for e in antigua), encoding="utf-8")
+
+    run(tmp_path, FakeClient())
+
+    assert leer_jsonl(ruta) == antigua
+
+
+def test_el_cliente_lee_los_tokens_de_ollama(monkeypatch):
+    datos = campos_factuales()
+    datos.pop("description")
+    cuerpo = {
+        "message": {"content": json.dumps(datos)},
+        "prompt_eval_count": 1234,
+        "eval_count": 56,
+    }
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda *a, **k: FakeHttpResponse(json.dumps(cuerpo).encode())
+    )
+    cliente = OllamaClient("qwen2.5:3b", "http://127.0.0.1:11434")
+
+    cliente.generate("x", OllamaExtractionResponse)
+
+    assert cliente.last_usage == {"prompt_tokens": 1234, "output_tokens": 56}
+
+
+def test_descarta_las_inferencias_sin_cita_del_titulo_o_la_descripcion(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    respuesta = EnrichmentResponse(
+        main_topic=inferencia("Romance", "a love story"),
+        secondary_topics=[inferencia("Poetry", "Poetry")],  # la categoría no es base
+        keywords=[inferencia("test", "Test Book"), inferencia("parcial", "oo")],
+    )
+
+    run(tmp_path, FakeClient(respuesta_extraccion(), respuesta))
+
+    salida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert salida["main_topic"] is None and salida["secondary_topics"] == []
+    assert salida["keywords"] == ["test"] and salida["audience"] == []
+    assert [(e["field"], e["source"], e["verified"]) for e in salida["evidence"]] == [
+        ("main_topic", "", False),
+        ("secondary_topics", "", False),
+        ("keywords", "title", True),
+        ("keywords", "", False),
+    ]
+
+
+def test_limita_cada_lista_y_no_repite_la_tematica_principal(tmp_path):
+    crear_entrada(tmp_path, "book-1")
+    respuesta = EnrichmentResponse(
+        main_topic=inferencia("A", "book"),
+        secondary_topics=[inferencia("A", "book"), inferencia("B", "book")],
+        keywords=[inferencia(f"k{i}", "book") for i in range(8)],
+    )
+
+    run(tmp_path, FakeClient(respuesta_extraccion(), respuesta))
+
+    salida = leer_jsonl(tmp_path / "processed" / "books_enriched.jsonl")[0]
+    assert salida["secondary_topics"] == ["B"]
+    assert salida["keywords"] == [f"k{i}" for i in range(m4.MAX_INFERENCES)]
+
+
+def test_el_prompt_de_enriquecimiento_solo_usa_titulo_y_descripcion():
+    prompt = m4._enrichment_prompt(
+        {"title": "Titulo", "description": "Texto", "category": "Categoria-X"}
+    )
+
+    assert "Titulo" in prompt and "Texto" in prompt and "Categoria-X" not in prompt
+    assert "value en inglés" in prompt and "sin traducir" in prompt
