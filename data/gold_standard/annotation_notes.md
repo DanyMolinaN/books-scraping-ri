@@ -16,16 +16,16 @@ salidas de M3 ni de M4.
 
 ## Fechas y dificultades
 
-- **2026-12-26 (José Luis):** Revisión y verificación de las filas 1 a 25 (`sample_50.csv`). Sin discrepancias detectadas al contrastar contra cada página de `source_url`.
+- **2026-12-26 (José Luis):** Anotación de las filas 1 a 25 (`sample_50.csv`).
 - **2026-12-26 (Dany):** Anotación de las filas 26 a 50 y verificación de las 1 a 25 contra cada página. Todo concuerda, sin desacuerdos.
-- **Pendiente (José Luis):** verificación cruzada de las filas 26 a 50.
+- **2026-12-27 (José Luis):** verificación de las filas 26 a 50 contra cada `source_url`. Sin desacuerdos.
 
 ## Desacuerdos y resolución
 
 | doc_id | campo | anotado | observado al verificar | resolución |
 |---|---|---|---|---|
 
-Sin desacuerdos en las filas 1 a 25. Las filas 26 a 50 están por verificar.
+Sin desacuerdos en las 50 filas.
 
 ## Formato de los valores
 
