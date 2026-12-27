@@ -513,3 +513,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   ese enriquecimiento.
 - **M6:** aprobó el [PR #29](https://github.com/DanyMolinaN/books-scraping-ri/pull/29).
 - **Herramienta:** Claude, que consultó las revisiones en GitHub y no evaluó los cambios.
+
+### M7. Búsqueda: especificación
+- **Pedido:** preparar M7.
+- **Herramienta:** Claude.
+- **Resultado:** propuesta en `docs/specifications/M7-retrieval.md`. No hay código.
+- **No verificado:** no se contrastó con el enunciado, que no está en el repositorio.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
