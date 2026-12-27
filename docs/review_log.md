@@ -506,3 +506,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Herramienta:** Claude, para añadir `--latencias` a `src.report`.
 - **Verificado:** pruebas sin red ni Ollama y `ruff`.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M4 y M6. Aprobaciones de José Luis registradas en GitHub
+- **M4:** aprobó el [PR #27](https://github.com/DanyMolinaN/books-scraping-ri/pull/27), con el
+  enriquecimiento `m4-enrichment-v3`. Cierra los «pendiente de la revisión de José Luis» de M4 sobre
+  ese enriquecimiento.
+- **M6:** aprobó el [PR #29](https://github.com/DanyMolinaN/books-scraping-ri/pull/29).
+- **Herramienta:** Claude, que consultó las revisiones en GitHub y no evaluó los cambios.
