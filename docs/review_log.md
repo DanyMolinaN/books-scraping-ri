@@ -520,3 +520,24 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Resultado:** propuesta en `docs/specifications/M7-retrieval.md`. No hay código.
 - **No verificado:** no se contrastó con el enunciado, que no está en el repositorio.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+### M5. Gold standard: unión de las filas de José Luis y Dany
+- **Pedido:** dejar las 50 filas en `gold_extraction.csv`.
+- **Herramienta:** Claude.
+- **Hecho:** las filas 26 a 50, anotadas por Dany, se añadieron tras las 1 a 25 en el orden de
+  `sample_50.csv`. El agente no escribió ni corrigió ningún valor.
+- **Verificado:** las 50 filas coinciden con los dos archivos de origen y pasan la comprobación de
+  formato y de carga. No se compararon con las fichas ni con las salidas de M3 o M4.
+- **Verificación:** Dany informa que revisó las filas 1 a 25 en cada página, sin desacuerdos.
+- **Pendiente:** que José Luis verifique las filas 26 a 50; M5 no se ha ejecutado.
+
+### M5. Resultados, análisis y conclusiones
+- **Gold:** 50 fichas; José Luis anotó 1 a 25 y Dany 26 a 50, con verificación cruzada.
+- **Ejecutó:** José Luis: métricas, robustez e informe.
+- **Herramienta:** Claude redactó el análisis y las conclusiones a partir del informe y de
+  `llm_evidence.jsonl`.
+- **No verificado:** el HTML original no estaba disponible para Claude.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+### M6. Corpus: cierre
+- **Ejecutó:** Dany.
+- **Contraste a mano:** fichas `020cedda5d517ae3`, `0632d1e07710538a`, `06cfe5a8ad094770`, `07248e69e77192fa`, `07af396b68794f30`; resultado: coincide (títulos, categorías y descripciones consistentes entre A50, B50 y C50; en `0632d1e07710538a` se omite la categoría `Default` en B50/C50).
+- **Estado:** M6 cerrado (PR #29).
