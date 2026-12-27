@@ -144,7 +144,7 @@ La validación se hace contra el HTML original, aunque se haya preparado una ver
 el prompt. Esta comprobación no demuestra que el fragmento pertenezca al libro principal; M5
 medirá ese tipo de error.
 
-## Enriquecimiento (`m4-enrichment-v2`)
+## Enriquecimiento (`m4-enrichment-v3`)
 
 - Base: solo `title` y `description` verificados. Una ficha fallida no se enriquece.
 - El modelo propone `main_topic`, `secondary_topics`, `keywords` y `audience`, y cada elemento trae
@@ -153,7 +153,9 @@ medirá ese tipo de error.
   caracteres, en el título o la descripción (sin distinguir mayúsculas ni espacios repetidos).
 - `evidence` guarda todo lo propuesto: `field`, `value`, `evidence`, `source` (`title`,
   `description` o vacío) y `verified`.
-- Sin sustento, `main_topic` es nulo y las listas quedan vacías. Máximo cinco por lista.
+- El esquema enviado a Ollama obliga a proponer `main_topic`: con `v2`, que admitía `null`, fue nulo
+  en las 49 fichas. Si su cita no se verifica, se publica como nulo.
+- Las listas pueden quedar vacías. Máximo cinco por lista.
 - La comprobación demuestra que la cita existe, no que sustente la inferencia: eso se revisa a mano.
 - Los valores salen en inglés, como el catálogo (acordado con José Luis); la cita no se traduce. El
   prompt lo pide, pero el código no lo comprueba: se revisa a mano.
