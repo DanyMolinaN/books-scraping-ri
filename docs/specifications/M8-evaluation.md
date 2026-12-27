@@ -42,6 +42,17 @@ Las dos personas juzgan los 79 pares por separado y acuerdan los desacuerdos ant
 métricas. Los juicios los escriben personas, con la misma escala y sin consultar qué sistema devolvió cada
 libro. Ningún agente los rellena ni los sugiere.
 
+## Segunda pasada y desacuerdos
+
+1. `uv run python -m src.evaluation --segunda-pasada` crea, vacíos, `qrels_50_DM.csv` (q1 a q3),
+   `qrels_50_JA.csv` (q4 a q6), `qrels_pool_DM.csv` y `qrels_pool_JA.csv`.
+2. Cada persona completa sus dos archivos.
+3. `uv run python -m src.evaluation --desacuerdos` escribe una sola vez `desacuerdos.csv` y crea
+   `qrels_pool.csv` con los grados en que ambos coinciden; los demás quedan vacíos.
+4. Se acuerdan los desacuerdos a mano en `qrels_pool.csv` y `qrels_50.csv`, se ejecuta M7 y luego M8.
+
+M8 no evalúa sin `desacuerdos.csv`, que además da el número de desacuerdos del informe.
+
 ## Métricas
 
 Las convenciones son las de `evaluation.py` de Proyecto-1B-RI:
