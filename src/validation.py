@@ -91,7 +91,8 @@ def _metrics(field: str, counts: Counter, errors: int) -> dict:
 
 def evaluate(sample: list[str], gold: dict, output: dict) -> list[dict]:
     """Métricas por campo y, en la última fila, globales."""
-    errors = sum(doc_id not in output for doc_id in sample)
+    # Error de ejecución: sin fila, o con la fila vacía que M4 deja en una ficha fallida.
+    errors = sum(not any(output.get(d, {}).get(f) for f in CAMPOS) for d in sample)
     rows, total = [], Counter()
     for field in CAMPOS:
         counts = Counter()
@@ -212,7 +213,7 @@ def main() -> int:
         if row["field"] == "global":
             print(
                 f"{row['extractor']}: {row['correct']}/{row['evaluated']} correctos, "
-                f"{row['execution_errors']} fichas sin fila"
+                f"{row['execution_errors']} fichas con error de ejecución"
             )
     return 0
 

@@ -87,3 +87,11 @@ def test_sorteo_reproducible_sin_fichas_de_desarrollo(tmp_path):
     assert not set(muestra) & DESARROLLO
     with pytest.raises(ValueError):
         draw_sample(tmp_path / "a")
+
+
+def test_una_fila_vacia_es_un_error_de_ejecucion():
+    gold = {"d1": {**VACIO, "title": "A"}}
+
+    total = evaluate(["d1"], gold, {"d1": {"doc_id": "d1", **VACIO}})[-1]
+
+    assert (total["execution_errors"], total["omitted"]) == (1, 1)
