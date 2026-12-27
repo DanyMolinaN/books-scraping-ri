@@ -563,3 +563,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   muestra, sin ver rankings. La selección es de José Luis y Dany.
 - **Verificado:** pruebas sin red con un *embedder* falso y `ruff`.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M7. Primera ejecución con el modelo real
+- **Juicios:** 300 pares a mano; José Luis q1 a q3 y Dany q4 a q6.
+- **Ejecutó:** José Luis, `uv run python -m src.retrieval`: 468 filas, ocho sistemas.
+- **Truncados a 512 *tokens*:** 17 de 50 documentos en A50 y ninguno en B50 ni C50.
+- **Verificado:** los SHA-256 de `rankings_meta.json` corresponden a las entradas versionadas (las de
+  `gold_standard/`, con finales de línea CRLF).
+- **Herramienta:** Claude revisó el formato y los metadatos; no escribió juicios.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
