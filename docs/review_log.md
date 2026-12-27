@@ -3,8 +3,13 @@
 | Módulo | Issue | PR | Revisión | Pruebas | Commit | Responsable |
 |---|---|---|---|---|---|---|
 | M1. Crawler | #2 | #3, #4 | Aprobado por Dany (integró el #4) | `tests/test_crawler.py` | `1a03500` | José Luis |
-| M2. Downloader | | #9 | Revisado por José Luis tras integrarse: cambios solicitados (#10), corregidos y verificados por José Luis | `tests/test_downloader.py`: 10 pruebas | | Dany Molina |
-| M3. Extractor clásico | #6 | #7 | Integrado por Dany, sin *review* registrada | `tests/test_classical_scraper.py` | `3f16e49` | José Luis |
+| M2. Downloader | #10, #13 | #9 | Revisado por José Luis tras integrarse: cambios solicitados (#10), corregidos y verificados por José Luis | `tests/test_downloader.py`, `test_downloader_revision.py` | `820a346` | Dany |
+| M3. Extractor clásico | #6 | #7 | Aprobado por Dany | `tests/test_classical_scraper.py` | `3f16e49` | José Luis |
+| M4. Extractor LLM | #12 | #16, #26, #27 | Revisado por José Luis: hallazgos en #16, corregidos; aprobó #27 | `tests/test_llm_scraper.py`, `test_llm_revision.py` | `0b7d8d9` | Dany |
+| M5. Validación | #18 | #19, #22, #31 | Revisado por Dany en #19; #22 y #31 integrados por Dany | `tests/test_validation.py`, `test_validation_revision.py` | `c97cc4a` | José Luis |
+| M6. Corpus | #23 | #29 | Aprobado por José Luis | `tests/test_corpus.py` | `6db8c76` | Dany |
+| M7. Búsqueda | #33 | #32 | Integrado por Dany | `tests/test_retrieval.py` | `e5d6afb` | José Luis |
+| M8. Evaluación | #37 | #38 | Aprobado por José Luis | `tests/test_evaluation.py` | `e620e00` | Dany |
 
 ## Uso de IA fuera de los módulos
 
@@ -632,3 +637,9 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   conservan documentos y orden. Los casos q2 y q3 se contrastaron con los textos de A y B.
 - **No verificado:** la explicación de la ventaja del modelo denso.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### Entrega: prueba de integración, registro y conclusiones
+- **Herramienta:** Claude: `tests/test_integracion.py`, la tabla por módulo y
+  `docs/reports/conclusiones.md`.
+- **Verificado:** pruebas y `ruff`, sin red.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.

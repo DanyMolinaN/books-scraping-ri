@@ -48,9 +48,10 @@ Observado el 2026-12-25 en 5 fichas de categorías distintas. Los selectores est
 
 ## Entrega del HTML original
 
-`data/raw/` no se versiona y la entrega pide los HTML. Falta que José Luis y Dany acuerden esto.
+`data/raw/` no se versiona. El HTML original y su manifiesto están en el
+[Release entrega-v1](https://github.com/DanyMolinaN/books-scraping-ri/releases/tag/entrega-v1); el comando verificó 1.000 fichas. Se creó así:
 
-**Propuesta:** adjuntar `html_original.zip` (HTML y `crawl_log.csv` como manifiesto) a un Release de GitHub. Se crea, tras comprobar los hashes, en el equipo que conserve la descarga:
+Se adjunta `html_original.zip` (HTML y `crawl_log.csv` como manifiesto) a un Release de GitHub. Se crea, tras comprobar los hashes, en el equipo que conserve la descarga:
 
 ```bash
 uv run python -c "
