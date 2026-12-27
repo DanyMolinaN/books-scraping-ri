@@ -513,3 +513,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   ese enriquecimiento.
 - **M6:** aprobó el [PR #29](https://github.com/DanyMolinaN/books-scraping-ri/pull/29).
 - **Herramienta:** Claude, que consultó las revisiones en GitHub y no evaluó los cambios.
+
+### M5. Gold standard: unión de las filas de José Luis y Dany
+- **Pedido:** dejar las 50 filas en `gold_extraction.csv`.
+- **Herramienta:** Claude.
+- **Hecho:** las filas 26 a 50, anotadas por Dany, se añadieron tras las 1 a 25 en el orden de
+  `sample_50.csv`. El agente no escribió ni corrigió ningún valor.
+- **Verificado:** las 50 filas coinciden con los dos archivos de origen y pasan la comprobación de
+  formato y de carga. No se compararon con las fichas ni con las salidas de M3 o M4.
+- **Pendiente:** verificación cruzada de las dos mitades; M5 no se ha ejecutado.
