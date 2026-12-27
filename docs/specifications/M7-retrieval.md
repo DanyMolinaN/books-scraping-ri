@@ -1,7 +1,7 @@
 # M7 · Motor de búsqueda
 
 **Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** acordada (José Luis informó la luz
-verde el 2026-12-27); sin contrastar con el enunciado.
+verde el 2026-12-27); contrastada con el enunciado (secciones 13 y 14).
 
 ## Propósito
 
@@ -13,16 +13,18 @@ léxico (BM25) y uno denso, para que M8 mida cuánto cambia la recuperación seg
 | Archivo | Columnas | Uso |
 |---|---|---|
 | `data/processed/corpus/A50.csv`, `B50.csv`, `C50.csv` | `doc_id`, `text` | Documentos |
+| `data/processed/corpus/A.csv`, `B.csv` | `doc_id`, `text` | Catálogo completo, solo BM25 |
 | `data/gold_standard/queries.csv` | `query_id`, `query` | Consultas en inglés, al menos 5 |
-| `data/gold_standard/qrels_50.csv` | `query_id`, `doc_id`, `grade` | Solo se comprueba que esté completo |
+| `data/gold_standard/qrels_50.csv` | `query_id`, `doc_id`, `relevance` | Solo se comprueba que esté completo |
 
-Las consultas y los juicios los escriben las dos personas, antes de ver cualquier ranking. Ningún
-agente los rellena. M7 se detiene si `qrels_50.csv` no tiene un grado 0, 1 o 2 para cada par de
+Las consultas las deciden las dos personas y los juicios los escriben ellas, antes de ver cualquier
+ranking. Ningún agente rellena los juicios. M7 se detiene si `qrels_50.csv` no tiene un valor 0, 1 o 2 para cada par de
 consulta y documento. Los grados no influyen en los rankings.
 
 ## Sistemas
 
-Tres corpus (A50, B50, C50) por dos modelos (`bm25`, `dense`): seis sistemas.
+Principal: A50, B50 y C50 con `bm25` y `dense`. Complementario obligatorio: A y B completos con
+`bm25`. Son ocho sistemas y de cada consulta se guardan los 10 primeros resultados.
 
 ### BM25
 
@@ -38,7 +40,6 @@ Tres corpus (A50, B50, C50) por dos modelos (`bm25`, `dense`): seis sistemas.
 - Modelo `BAAI/bge-small-en-v1.5` con `fastembed` (ONNX, CPU), máximo 512 *tokens*.
 - `passage_embed` para documentos y `query_embed` para consultas; vectores normalizados y coseno.
 - Búsqueda exacta con NumPy: 50 documentos no necesitan FAISS.
-- Aparecen los 50 documentos.
 - Se cuenta cuántos documentos se truncan en cada corpus.
 
 ## Salidas
@@ -75,10 +76,10 @@ La primera vez descarga el modelo. Las pruebas usan un *embedder* falso, sin red
 ## Decisiones
 
 1. **Modelo denso:** `bge-small-en-v1.5`, porque admite 512 *tokens*.
-2. **Alcance:** solo se ordenan los 50 documentos juzgados; A y B completos quedan fuera.
+2. **Alcance:** BM25 también ordena A y B completos, como exige el enunciado.
 3. **Puntuación 0 en BM25:** se omiten; M8 sigue dividiendo P@5 entre 5.
 4. **Ubicación:** `queries.csv` y `qrels_50.csv` en `data/gold_standard/`.
 
 BM25 usa el factor `(k1 + 1)`, como en Proyecto-1B-RI. Los empates se deciden con la puntuación
 redondeada a 6 decimales. `uv run python -m src.retrieval --plantilla` crea `qrels_50.csv` con
-los pares y el grado vacío, sin sobrescribir uno existente.
+los pares y `relevance` vacía, sin sobrescribir uno existente.

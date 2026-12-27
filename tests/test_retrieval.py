@@ -43,8 +43,8 @@ def _data(tmp_path, queries=QUERIES, qrels=None, corpora=None):
     _write(gold / "queries.csv", ["query_id", "query"], query_rows)
     if qrels is None:
         qrels = [(q, d, "0") for q, _ in query_rows for d in IDS]
-    _write(gold / "qrels_50.csv", ["query_id", "doc_id", "grade"], qrels)
-    for name in retrieval.CORPORA:
+    _write(gold / "qrels_50.csv", ["query_id", "doc_id", "relevance"], qrels)
+    for name in retrieval.CORPORA + retrieval.FULL_CORPORA:
         rows = (corpora or {}).get(name, list(zip(IDS, TEXTS, strict=True)))
         _write(tmp_path / "processed" / "corpus" / f"{name}.csv", ["doc_id", "text"], rows)
     return tmp_path
@@ -80,14 +80,14 @@ def test_rank_breaks_ties_by_doc_id():
     assert retrieval.rank({"b": 1.0, "c": 2.0, "a": 1.0}) == [("c", 2.0), ("a", 1.0), ("b", 1.0)]
 
 
-def test_writes_six_systems_with_contract_columns(tmp_path):
+def test_writes_eight_systems_with_contract_columns(tmp_path):
     target = _run(_data(tmp_path))
     rows = _rankings(target / "rankings.csv")
 
     assert list(rows[0]) == ["query_id", "doc_id", "rank", "score", "corpus", "model"]
     assert {(r["corpus"], r["model"]) for r in rows} == {
         (c, m) for c in retrieval.CORPORA for m in ("bm25", "dense")
-    }
+    } | {("A", "bm25"), ("B", "bm25")}
     keys = [(r["corpus"], r["model"], r["query_id"], int(r["rank"])) for r in rows]
     assert keys == sorted(keys)
 
@@ -113,7 +113,7 @@ def test_metadata_records_parameters_truncation_and_hashes(tmp_path):
     assert meta["bm25"] == {"k1": 1.2, "b": 0.75}
     assert meta["dense"]["model"] == "falso"
     assert meta["dense"]["truncated"] == {"A50": 1, "B50": 1, "C50": 1}
-    assert len(meta["inputs_sha256"]) == 5
+    assert len(meta["inputs_sha256"]) == 7
 
 
 def test_two_runs_produce_the_same_bytes(tmp_path):
@@ -169,8 +169,8 @@ def test_template_lists_every_pair_without_grades(tmp_path):
 
     rows = _rankings(path)
     assert len(rows) == len(QUERIES) * len(IDS)
-    assert rows[0] == {"query_id": "q1", "doc_id": "d1", "grade": ""}
-    assert {r["grade"] for r in rows} == {""}
+    assert rows[0] == {"query_id": "q1", "doc_id": "d1", "relevance": ""}
+    assert {r["relevance"] for r in rows} == {""}
 
 
 def test_template_never_overwrites_judgements(tmp_path):
@@ -182,3 +182,33 @@ def test_template_never_overwrites_judgements(tmp_path):
         retrieval.write_qrels_template(data_dir)
 
     assert path.read_bytes() == before
+
+
+def test_keeps_only_the_first_ten_results(tmp_path):
+    ids = [f"d{i:02}" for i in range(12)]
+    rows = [(d, "cat") for d in ids]
+    qrels = [(f"q{i}", d, "0") for i in range(1, 6) for d in ids]
+    corpora = dict.fromkeys(retrieval.CORPORA + retrieval.FULL_CORPORA, rows)
+    data_dir = _data(tmp_path, qrels=qrels, corpora=corpora)
+
+    ranked = _rankings(_run(data_dir) / "rankings.csv")
+
+    for model in ("bm25", "dense"):
+        top = [
+            r["doc_id"]
+            for r in ranked
+            if (r["corpus"], r["model"], r["query_id"]) == ("A50", model, "q1")
+        ]
+        assert top == ids[:10]
+
+
+@pytest.mark.parametrize(
+    "corpora",
+    [
+        {"B": [("d1", "cat"), ("d2", "dog")]},
+        {"A": [("x", "cat")], "B": [("x", "cat")]},
+    ],
+)
+def test_full_catalog_must_match_and_contain_the_sample(tmp_path, corpora):
+    with pytest.raises(retrieval.RetrievalError):
+        _run(_data(tmp_path, corpora=corpora))

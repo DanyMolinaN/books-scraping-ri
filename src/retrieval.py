@@ -1,4 +1,4 @@
-"""M7: rankings BM25 y densos sobre los corpus A50, B50 y C50 de M6."""
+"""M7: rankings BM25 y densos sobre los corpus de M6."""
 
 import argparse
 import csv
@@ -18,6 +18,8 @@ from py_rust_stemmers import SnowballStemmer
 from src.common import atomic_write, csv_bytes
 
 CORPORA = ("A50", "B50", "C50")
+FULL_CORPORA = ("A", "B")  # catálogo completo: solo BM25
+TOP_K = 10
 K1 = 1.2
 B = 0.75
 DENSE_MODEL = "BAAI/bge-small-en-v1.5"
@@ -121,20 +123,21 @@ def _read_queries(path: Path) -> dict[str, str]:
     return queries
 
 
-def _read_corpora(folder: Path) -> dict[str, dict[str, str]]:
+def _read_corpora(folder: Path, names: tuple[str, ...]) -> dict[str, dict[str, str]]:
+    """Lee corpus que deben contener exactamente los mismos documentos."""
     corpora = {}
-    for name in CORPORA:
+    for name in names:
         path = folder / f"{name}.csv"
         corpora[name] = _index(_read(path, ["doc_id", "text"]), "doc_id", "text", path.name)
-    ids = set(corpora[CORPORA[0]])
+    ids = set(corpora[names[0]])
     if not ids or any(set(docs) != ids for docs in corpora.values()):
-        raise RetrievalError("A50, B50 y C50 deben tener los mismos doc_id")
+        raise RetrievalError(f"{', '.join(names)} deben tener los mismos doc_id")
     return corpora
 
 
 def _check_qrels(path: Path, queries: dict[str, str], doc_ids: set[str]) -> None:
-    """Exige un grado por cada par; los grados no influyen en los rankings."""
-    rows = _read(path, ["query_id", "doc_id", "grade"])
+    """Exige la relevancia de cada par; los juicios no influyen en los rankings."""
+    rows = _read(path, ["query_id", "doc_id", "relevance"])
     pairs = [(row["query_id"], row["doc_id"]) for row in rows]
     expected = {(query_id, doc_id) for query_id in queries for doc_id in doc_ids}
     if len(set(pairs)) != len(pairs):
@@ -144,7 +147,7 @@ def _check_qrels(path: Path, queries: dict[str, str], doc_ids: set[str]) -> None
             f"{path.name}: faltan {len(expected - set(pairs))} pares y "
             f"sobran {len(set(pairs) - expected)}"
         )
-    ungraded = sum((row["grade"] or "").strip() not in GRADES for row in rows)
+    ungraded = sum((row["relevance"] or "").strip() not in GRADES for row in rows)
     if ungraded:
         raise RetrievalError(f"{path.name}: {ungraded} pares sin grado 0, 1 o 2")
 
@@ -155,13 +158,13 @@ def write_qrels_template(data_dir: Path = Path("data")) -> Path:
     if path.exists():
         raise RetrievalError(f"{path} ya existe; no se sobrescriben juicios")
     queries = _read_queries(data_dir / "gold_standard" / "queries.csv")
-    corpora = _read_corpora(data_dir / "processed" / "corpus")
+    corpora = _read_corpora(data_dir / "processed" / "corpus", CORPORA)
     rows = [
-        {"query_id": query_id, "doc_id": doc_id, "grade": ""}
+        {"query_id": query_id, "doc_id": doc_id, "relevance": ""}
         for query_id in sorted(queries)
         for doc_id in sorted(corpora[CORPORA[0]])
     ]
-    atomic_write(path, csv_bytes(rows, ["query_id", "doc_id", "grade"]))
+    atomic_write(path, csv_bytes(rows, ["query_id", "doc_id", "relevance"]))
     return path
 
 
@@ -170,24 +173,27 @@ def build(data_dir: Path, load_embedder: Callable[[], FastEmbedder]) -> dict[str
     gold = data_dir / "gold_standard"
     folder = data_dir / "processed" / "corpus"
     queries = _read_queries(gold / "queries.csv")
-    corpora = _read_corpora(folder)
+    corpora = _read_corpora(folder, CORPORA)
+    full = _read_corpora(folder, FULL_CORPORA)
+    if not set(corpora[CORPORA[0]]) <= set(full[FULL_CORPORA[0]]):
+        raise RetrievalError("A y B deben contener los documentos de la muestra")
     _check_qrels(gold / "qrels_50.csv", queries, set(corpora[CORPORA[0]]))
 
     embedder = load_embedder()  # después de validar: cargarlo puede implicar una descarga
     query_ids = sorted(queries)
     query_matrix = _normalize(embedder.query_embed([queries[q] for q in query_ids]))
     rows, truncated = [], {}
-    for name in CORPORA:
-        docs = corpora[name]
+    for name, docs in sorted((corpora | full).items()):
         doc_ids = sorted(docs)
-        texts = [docs[d] for d in doc_ids]
         tokens = {d: preprocess(docs[d]) for d in doc_ids}
-        similarity = query_matrix @ _normalize(embedder.passage_embed(texts)).T
-        truncated[name] = embedder.count_truncated(texts)
-        systems = {
-            "bm25": [bm25_scores(tokens, preprocess(queries[q])) for q in query_ids],
-            "dense": [dict(zip(doc_ids, map(float, line), strict=True)) for line in similarity],
-        }
+        systems = {"bm25": [bm25_scores(tokens, preprocess(queries[q])) for q in query_ids]}
+        if name in CORPORA:
+            texts = [docs[d] for d in doc_ids]
+            similarity = query_matrix @ _normalize(embedder.passage_embed(texts)).T
+            truncated[name] = embedder.count_truncated(texts)
+            systems["dense"] = [
+                dict(zip(doc_ids, map(float, line), strict=True)) for line in similarity
+            ]
         for model, results in systems.items():
             for query_id, scores in zip(query_ids, results, strict=True):
                 rows += [
@@ -199,13 +205,14 @@ def build(data_dir: Path, load_embedder: Callable[[], FastEmbedder]) -> dict[str
                         "corpus": name,
                         "model": model,
                     }
-                    for position, (doc_id, score) in enumerate(rank(scores), 1)
+                    for position, (doc_id, score) in enumerate(rank(scores)[:TOP_K], 1)
                 ]
 
     inputs = [gold / "queries.csv", gold / "qrels_50.csv"] + [
-        folder / f"{name}.csv" for name in CORPORA
+        folder / f"{name}.csv" for name in CORPORA + FULL_CORPORA
     ]
     meta = {
+        "top_k": TOP_K,
         "bm25": {"k1": K1, "b": B},
         "dense": {"model": embedder.name, "truncated": truncated},
         "versions": {p: version(p) for p in ("fastembed", "numpy", "py-rust-stemmers")},
@@ -224,7 +231,7 @@ def run(
     data_dir: Path = Path("data"),
     load_embedder: Callable[[], FastEmbedder] = FastEmbedder,
 ) -> Path:
-    """Genera los seis rankings y los escribe en data/processed/."""
+    """Genera los rankings de los ocho sistemas y los escribe en data/processed/."""
     files = build(data_dir, load_embedder)
     target = data_dir / "processed"
     for name, content in files.items():

@@ -553,3 +553,13 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **No verificado:** el modelo real no se descargó ni se ejecutó; no hay `queries.csv` ni qrels, así
   que no hay rankings.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M7. Ajuste al enunciado y consultas
+- **Pedido:** contrastar M7 con el enunciado y proponer consultas.
+- **Herramienta:** Claude.
+- **Errores detectados:** la columna era `grade` y no `relevance`, se guardaban todos los resultados
+  y no 10, y faltaba BM25 sobre A y B completos.
+- **Consultas:** Claude propuso seis borradores a partir de categorías y descripciones de la
+  muestra, sin ver rankings. La selección es de José Luis y Dany.
+- **Verificado:** pruebas sin red con un *embedder* falso y `ruff`.
+- **Aceptado o rechazado:** pendiente de la revisión de Dany.
