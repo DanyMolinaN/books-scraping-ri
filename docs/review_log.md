@@ -537,6 +537,12 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `llm_evidence.jsonl`.
 - **No verificado:** el HTML original no estaba disponible para Claude.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+### M5. Notas y propuesta de entrega del HTML
+- **Herramienta:** Claude: actualizar el estado de la especificación de M5 y proponer cómo entregar el
+  HTML original.
+- **No verificado:** el comando no se ejecutó sobre la descarga original.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
 ### M6. Corpus: cierre
 - **Ejecutó:** Dany.
 - **Contraste a mano:** fichas `020cedda5d517ae3`, `0632d1e07710538a`, `06cfe5a8ad094770`, `07248e69e77192fa`, `07af396b68794f30`; resultado: coincide (títulos, categorías y descripciones consistentes entre A50, B50 y C50; en `0632d1e07710538a` se omite la categoría `Default` en B50/C50).
@@ -593,3 +599,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Verificado:** el tamaño del *pool* (79 pares) sobre `rankings.csv` y el ejemplo de NDCG a mano.
 - **No verificado:** solo se contrastó con el texto del paso 8, no con el enunciado completo.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M8. Revisión de la especificación
+- **Revisó:** José Luis, con ayuda de Claude.
+- **Cambios:** doble juicio de la muestra y del *pool*, promedio sin redondear y un caso de prueba.
+- **Corrección:** repartir las consultas fue una propuesta de Claude que no cumplía que ambos
+  juzguen los 50 libros.
+- **Aceptado o rechazado:** José Luis informó que Dany está de acuerdo.
