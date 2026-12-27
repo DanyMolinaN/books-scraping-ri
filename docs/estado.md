@@ -11,4 +11,4 @@ Estados: Libre · En curso · En revisión · Cerrado. Cada quien edita solo sus
 | M5. Validación | José Luis | Dany | Cerrado | #18 | #19, #22, #31 |
 | M6. Corpus | Dany | José Luis | Cerrado | #23 | #29 |
 | M7. Búsqueda | José Luis | Dany | Cerrado | #33 | #32 |
-| M8. Evaluación | Dany | José Luis | En revisión | | |
+| M8. Evaluación | Dany | José Luis | En revisión | | #38 |
