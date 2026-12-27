@@ -1,0 +1,25 @@
+archivo,query_id,doc_id,grado_1,grado_2,title,source_url
+qrels_50,q1,293974382e555b1e,2,1,Hystopia: A Novel,https://books.toscrape.com/catalogue/hystopia-a-novel_523/index.html
+qrels_50,q1,2a5a019f5559ce4d,1,0,Cinder (The Lunar Chronicles #1),https://books.toscrape.com/catalogue/cinder-the-lunar-chronicles-1_139/index.html
+qrels_50,q1,4ad7edc804fab708,1,0,The Odyssey,https://books.toscrape.com/catalogue/the-odyssey_77/index.html
+qrels_50,q2,3e6d50ba23048a48,2,1,The Widow,https://books.toscrape.com/catalogue/the-widow_609/index.html
+qrels_50,q2,b8d6b4a9b3a448f1,1,0,In Her Wake,https://books.toscrape.com/catalogue/in-her-wake_980/index.html
+qrels_50,q2,d578e3b74d50fb61,1,0,Charity's Cross (Charles Towne Belles #4),https://books.toscrape.com/catalogue/charitys-cross-charles-towne-belles-4_12/index.html
+qrels_50,q3,38e9225c3e973d7d,1,2,Vagabonding: An Uncommon Guide to the Art of Long-Term World Travel,https://books.toscrape.com/catalogue/vagabonding-an-uncommon-guide-to-the-art-of-long-term-world-travel_552/index.html
+qrels_50,q3,c45ac6159edec16c,1,0,"Don't Be a Jerk: And Other Practical Advice from Dogen, Japan's Greatest Zen Master",https://books.toscrape.com/catalogue/dont-be-a-jerk-and-other-practical-advice-from-dogen-japans-greatest-zen-master_890/index.html
+qrels_50,q4,185366bda1f522ba,1,2,New Moon (Twilight #2),https://books.toscrape.com/catalogue/new-moon-twilight-2_105/index.html
+qrels_50,q4,b0a43f19463d8c98,1,0,Remember Me?,https://books.toscrape.com/catalogue/remember-me_391/index.html
+qrels_50,q4,c563b5ca68cb961e,2,1,Mrs. Houdini,https://books.toscrape.com/catalogue/mrs-houdini_821/index.html
+qrels_50,q5,a892d734be3ad937,0,1,Rising Strong,https://books.toscrape.com/catalogue/rising-strong_539/index.html
+qrels_50,q6,becc15146e39ca8d,1,0,"Love That Boy: What Two Presidents, Eight Road Trips, and My Son Taught Me About a Parent's Expectations",https://books.toscrape.com/catalogue/love-that-boy-what-two-presidents-eight-road-trips-and-my-son-taught-me-about-a-parents-expectations_532/index.html
+qrels_50,q6,e572638d2b4637ea,1,0,32 Yolks,https://books.toscrape.com/catalogue/32-yolks_510/index.html
+qrels_pool,q2,9f71d7264bfb8c83,2,1,The Long Shadow of Small Ghosts: Murder and Memory in an American City,https://books.toscrape.com/catalogue/the-long-shadow-of-small-ghosts-murder-and-memory-in-an-american-city_848/index.html
+qrels_pool,q3,1b000f34c5827720,1,0,Adultery,https://books.toscrape.com/catalogue/adultery_586/index.html
+qrels_pool,q3,7d0ad11eeee13006,2,1,(Un)Qualified: How God Uses Broken People to Do Big Things,https://books.toscrape.com/catalogue/unqualified-how-god-uses-broken-people-to-do-big-things_873/index.html
+qrels_pool,q3,e1cd69b49aab5e1d,2,1,Chasing Heaven: What Dying Taught Me About Living,https://books.toscrape.com/catalogue/chasing-heaven-what-dying-taught-me-about-living_797/index.html
+qrels_pool,q4,bace8c8df5507878,2,1,The Girl You Left Behind (The Girl You Left Behind #1),https://books.toscrape.com/catalogue/the-girl-you-left-behind-the-girl-you-left-behind-1_443/index.html
+qrels_pool,q4,e06330749d415292,1,2,Silence in the Dark (Logan Point #4),https://books.toscrape.com/catalogue/silence-in-the-dark-logan-point-4_542/index.html
+qrels_pool,q5,32f828e24888e3b7,2,1,The Death of Humanity: and the Case for Life,https://books.toscrape.com/catalogue/the-death-of-humanity-and-the-case-for-life_932/index.html
+qrels_pool,q6,2c35a2bc9883bb22,1,0,Persepolis: The Story of a Childhood (Persepolis #1-2),https://books.toscrape.com/catalogue/persepolis-the-story-of-a-childhood-persepolis-1-2_206/index.html
+qrels_pool,q6,982289dda57635f8,1,2,A Heartbreaking Work of Staggering Genius,https://books.toscrape.com/catalogue/a-heartbreaking-work-of-staggering-genius_115/index.html
+qrels_pool,q6,bde76ca1c392a214,2,1,El Deafo,https://books.toscrape.com/catalogue/el-deafo_691/index.html

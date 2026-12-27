@@ -42,6 +42,17 @@ Las dos personas juzgan los 79 pares por separado y acuerdan los desacuerdos ant
 métricas. Los juicios los escriben personas, con la misma escala y sin consultar qué sistema devolvió cada
 libro. Ningún agente los rellena ni los sugiere.
 
+## Segunda pasada y desacuerdos
+
+1. `uv run python -m src.evaluation --segunda-pasada` crea, vacíos, `qrels_50_DM.csv` (q1 a q3),
+   `qrels_50_JA.csv` (q4 a q6), `qrels_pool_DM.csv` y `qrels_pool_JA.csv`.
+2. Cada persona completa sus dos archivos.
+3. `uv run python -m src.evaluation --desacuerdos` escribe una sola vez `desacuerdos.csv` y crea
+   `qrels_pool.csv` con los grados en que ambos coinciden; los demás quedan vacíos.
+4. Se acuerdan los desacuerdos a mano en `qrels_pool.csv` y `qrels_50.csv`, se ejecuta M7 y luego M8.
+
+M8 no evalúa sin `desacuerdos.csv`, que además da el número de desacuerdos del informe.
+
 ## Métricas
 
 Las convenciones son las de `evaluation.py` de Proyecto-1B-RI:
@@ -60,6 +71,7 @@ Las convenciones son las de `evaluation.py` de Proyecto-1B-RI:
 | `data/processed/metrics_per_query.csv` | `scope`, `corpus`, `model`, `query_id`, `p_at_5`, `ndcg_at_10` |
 | `data/processed/metrics_summary.csv` | `scope`, `corpus`, `model`, `queries`, `p_at_5`, `ndcg_at_10` |
 | `docs/reports/M8-resultados.md` | Tablas por alcance y limitaciones |
+| `docs/reports/M8-analisis.md` | Análisis y conclusiones, escrito a mano; M8 no lo genera |
 
 Métricas con 4 decimales, orden por `scope`, `corpus`, `model` y `query_id`, UTF-8 y escritura
 atómica. `uv run python -m src.evaluation` genera las tres.
@@ -88,21 +100,21 @@ en `rankings.csv`, salvo una lista BM25 vacía.
 
 ## Casos de prueba previstos
 
-- [ ] Consulta con juicios {2, 1, 1} y ranking con grados 2, 0, 1: `P@5 = 0.4000` y
+- [x] Consulta con juicios {2, 1, 1} y ranking con grados 2, 0, 1: `P@5 = 0.4000` y
   `NDCG@10 = 0.8473` (DCG 3.5, IDCG 4.1309).
-- [ ] Un relevante juzgado que no se recuperó baja el NDCG.
-- [ ] (José Luis) Un solo relevante, de grado 1, en la posición 6: `P@5 = 0.0000` y
+- [x] Un relevante juzgado que no se recuperó baja el NDCG.
+- [x] (José Luis) Un solo relevante, de grado 1, en la posición 6: `P@5 = 0.0000` y
   `NDCG@10 = 0.3562`, es decir, `1/log2(7)`.
-- [ ] Menos de 5 resultados y ninguno.
-- [ ] La plantilla solo contiene pares del *pool* fuera de la muestra y no sobrescribe.
-- [ ] Un documento sin juicio, un grado vacío o una consulta sin relevantes detienen M8.
+- [x] Menos de 5 resultados y ninguno.
+- [x] La plantilla solo contiene pares del *pool* fuera de la muestra y no sobrescribe.
+- [x] Un documento sin juicio, un grado vacío o una consulta sin relevantes detienen M8.
 
 ## Criterios de aceptación
 
-- [ ] Los valores del ejemplo coinciden con el cálculo a mano.
-- [ ] Dos ejecuciones producen los mismos archivos.
-- [ ] Las pruebas pasan sin red.
-- [ ] El informe separa los dos alcances y declara las limitaciones.
+- [x] Los valores del ejemplo coinciden con el cálculo a mano.
+- [x] Dos ejecuciones producen los mismos archivos.
+- [x] Las pruebas pasan sin red.
+- [x] El informe separa los dos alcances y declara las limitaciones.
 
 ## Acordado
 
