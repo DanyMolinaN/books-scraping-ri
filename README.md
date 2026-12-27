@@ -132,6 +132,7 @@ uv run python -m src.retrieval                # M7: rankings.csv (requiere los q
 uv run python -m src.evaluation --segunda-pasada  # M8: plantillas de juicios de DM y JA
 uv run python -m src.evaluation --desacuerdos     # M8: compara los dos juicios
 uv run python -m src.evaluation                   # M8: métricas y docs/reports/M8-resultados.md
+# Análisis y conclusiones de M8: docs/reports/M8-analisis.md
 ```
 
 ## Estructura
