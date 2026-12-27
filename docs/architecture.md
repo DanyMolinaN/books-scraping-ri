@@ -45,3 +45,24 @@ Observado el 2026-12-25 en 5 fichas de categorías distintas. Los selectores est
   `p.star-rating` de otros libros.
 - Las 5 descripciones terminan en `...more` y repiten su primer fragmento. M3 las conserva tal como
   vienen; hay que decidir cómo tratarlas al construir el corpus (M6).
+
+## Entrega del HTML original
+
+`data/raw/` no se versiona y la entrega pide los HTML. Falta que José Luis y Dany acuerden esto.
+
+**Propuesta:** adjuntar `html_original.zip` (HTML y `crawl_log.csv` como manifiesto) a un Release de GitHub. Se crea, tras comprobar los hashes, en el equipo que conserve la descarga:
+
+```bash
+uv run python -c "
+import csv, hashlib, pathlib, zipfile
+log = pathlib.Path('data/processed/crawl_log.csv')
+filas = [r for r in csv.DictReader(log.open(encoding='utf-8')) if r['status'] == 'ok']
+mal = [r['doc_id'] for r in filas if not pathlib.Path(r['html_path']).is_file() or hashlib.sha256(pathlib.Path(r['html_path']).read_bytes()).hexdigest() != r['sha256']]
+assert filas and not mal, f'{len(mal)} de {len(filas)} fichas faltan o cambiaron'
+with zipfile.ZipFile(pathlib.Path.home() / 'html_original.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for p in sorted(pathlib.Path('data/raw').rglob('*.html')):
+        z.write(p, p.as_posix())
+    z.write(log, log.as_posix())
+print('verificadas', len(filas), 'fichas')
+"
+```
