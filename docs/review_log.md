@@ -572,3 +572,16 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
   `gold_standard/`, con finales de línea CRLF).
 - **Herramienta:** Claude revisó el formato y los metadatos; no escribió juicios.
 - **Aceptado o rechazado:** pendiente de la revisión de Dany.
+
+### M7. Revisión de Dany (PR #32)
+- **Herramienta:** Claude. La aprobación anterior de Dany (`f48ffa6`) cubría solo la especificación.
+- **Verificado sobre `8b6bca2`:** `ruff` y 222 pruebas pasan. Una implementación aparte de la fórmula,
+  con el mismo preprocesamiento, reproduce las 30 listas BM25. Los commits de los juicios son
+  anteriores al de los rankings.
+- **Casos propios** en `tests/test_retrieval.py`: penalización del documento largo, empate a seis
+  decimales y qrels guardados desde Excel (BOM y columna extra; con `;` se rechaza).
+- **No ejecutado:** el modelo denso, así que sus rankings y los truncados no se reprodujeron aquí.
+- **Observación, no bloquea:** los SHA-256 de `queries.csv` y `qrels_50.csv` en `rankings_meta.json`
+  son de las copias con CRLF y no coinciden con los archivos de un clon sin esa conversión.
+- **Para M8:** A50 tiene 17 de 50 documentos truncados en el modelo denso. Cada persona juzgó tres
+  consultas; el enunciado pide que ambos juzguen los 50 libros.
