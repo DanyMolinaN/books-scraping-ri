@@ -20,3 +20,19 @@ salidas de M3 ni de M4.
 
 | doc_id | campo | anotado | observado al verificar | resolución |
 |---|---|---|---|---|
+
+## Formato de los valores
+
+Se fija antes de anotar, igual para las dos personas. El archivo lleva las columnas `doc_id` y los diez
+campos.
+
+| Campo | Cómo se anota |
+|---|---|
+| `book_id` | El UPC completo, como texto (conserva los ceros) |
+| `title`, `category` | Como se ven en la ficha; la categoría es la del breadcrumb |
+| `description` | El párrafo completo, incluido `...more` si aparece; vacío si no hay |
+| `price` | Sin símbolo, por ejemplo `51.77` |
+| `currency` | `GBP` |
+| `rating` | De 1 a 5 |
+| `available_stock`, `number_of_reviews` | Solo el número |
+| `image_url` | URL absoluta de la imagen |

@@ -426,3 +426,10 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Corregido:** el esquema y el prompt exigen `main_topic`; sube a `m4-enrichment-v3`.
 - **No ejecutado:** ninguna corrida con v3.
 - **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M5. Decisiones de evaluación
+- **Pedido:** cerrar los puntos por acordar de M5.
+- **Herramienta:** Claude propuso las decisiones y José Luis pidió aplicarlas.
+- **Corregido:** una fila vacía cuenta como error de ejecución; formato de anotación del gold.
+- **Verificado:** pruebas y `ruff`, sin red ni Ollama. La nueva medición de latencia no se ha ejecutado.
+- **Aceptado o rechazado:** pendiente de la confirmación de Dany.

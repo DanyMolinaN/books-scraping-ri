@@ -1,7 +1,7 @@
 # M5 · Validación y robustez
 
-**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** contrastada con el enunciado (§11),
-pendiente de acuerdo.
+**Desarrolla:** José Luis · **Revisa:** Dany · **Estado:** contrastada con el enunciado (§11).
+Decisiones de José Luis, pendientes de la confirmación de Dany.
 
 ## Propósito
 
@@ -24,10 +24,10 @@ usadas para ajustar selectores o prompts quedan fuera de la muestra.
 
 Mismas 50 fichas y diez campos para M3 y M4 (500 comparaciones por método), alineados por `doc_id`:
 `book_id`, `title`, `category`, `description`, `price`, `currency`, `rating`, `available_stock`,
-`number_of_reviews` e `image_url`. Una ficha sin fila no sale del denominador y se cuenta como error
-de ejecución; sus campos se comparan como vacíos.
+`number_of_reviews` e `image_url`. Una ficha sin fila, o con los diez campos vacíos, no sale del
+denominador y se cuenta como error de ejecución; sus campos se comparan como vacíos.
 
-Reglas idénticas para ambos (se acuerdan antes de evaluar):
+Reglas idénticas para ambos, fijadas antes de evaluar:
 
 - Texto y URL: Unicode NFC y espacios colapsados; se distinguen mayúsculas.
 - `currency`: sin distinguir mayúsculas.
@@ -106,10 +106,10 @@ Si falta un archivo, una columna, hay un `doc_id` repetido o una fila del gold n
 - [ ] Ambos extractores se evalúan con las mismas reglas y la misma muestra.
 - [ ] Las pruebas usan *fixtures*, sin red ni Ollama.
 
-## Por acordar
+## Decisiones
 
-- Reglas de comparación de esta propuesta.
-- Muestra: `--sortear` usa la semilla 42 sobre `urls.csv` ordenado por `doc_id`, sin las 5 fichas de
-  desarrollo. Falta revisar que tenga categorías variadas y campos ausentes.
-- M4 no guarda la latencia por documento (solo la imprime): hace falta registrarla.
-- Cómo se define «valor sin evidencia» para M3, que no produce evidencias.
+- Las reglas de comparación son las de esta especificación y no cambian después de ver métricas.
+- La muestra es la sorteada con la semilla 42 y no se vuelve a sortear.
+- La latencia del LLM se vuelve a medir sobre las 50 fichas en una copia aparte (`data/latencia/`,
+  sin versionar). De esa corrida solo se usan las latencias; los valores evaluados no cambian.
+- M3 no produce evidencias: la tasa de valores sin evidencia no aplica.
