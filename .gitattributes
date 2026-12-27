@@ -1,2 +1,5 @@
 # El SHA-256 de crawl_log.csv exige que Git no cambie los finales de línea.
 data/variantes/raw/** -text
+
+# Sin conversión de finales de línea: report.csv registra los bytes de cada corpus.
+data/processed/corpus/*.csv -text

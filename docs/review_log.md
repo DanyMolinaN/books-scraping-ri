@@ -450,3 +450,51 @@ el 2026-12-25 sin ninguna revisión. La revisión de Dany se hizo en el
 - **Corregido:** una fila vacía cuenta como error de ejecución; formato de anotación del gold.
 - **Verificado:** pruebas y `ruff`, sin red ni Ollama. La nueva medición de latencia no se ha ejecutado.
 - **Aceptado o rechazado:** pendiente de la confirmación de Dany.
+
+### M6. Corpus: especificación
+- **Pedido:** especificar M6 antes de programar (Issue #23).
+- **Herramienta:** Claude.
+- **Resultado:** `docs/specifications/M6-corpus.md`. Las cifras sobre descripciones y categorías
+  salen de `books_classical.csv`; el contenido visible de una ficha se revisó en una de
+  `data/variantes`, que es HTML alterado.
+- **No ejecutado:** no hay código ni pruebas de M6. No se contrastó con el enunciado, que no estaba
+  disponible.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis y Dany.
+
+### M6. Identificación de documentos con texto vacío
+- **Pedido:** que la especificación diga cuáles son los documentos con `text` vacío, no solo cuántos.
+- **Herramienta:** Claude.
+- **Propuesto:** `empty_text.csv` con `corpus` y `doc_id`. Solo especificación; no hay código.
+- **No verificado:** no se contrastó con el enunciado, que no estaba disponible.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: implementación
+- **Pedido:** fijar las decisiones de José Luis en la especificación e implementar `src/corpus.py`.
+- **Herramienta:** Claude.
+- **Implementado:** corpus, metadatos, informe y documentos vacíos; exige `m4-enrichment-v3`.
+- **Errores detectados al probar con datos reales:** caracteres invisibles y adelantos pegados al texto
+  impedían quitar la repetición. Se corrigieron; queda una ficha (`d340d9cfb1e321c3`).
+- **Verificado:** pruebas sin red ni Ollama y `ruff`. B, B50 y C50 construidos con las salidas de M3 y
+  el enriquecimiento del PR #27, usando HTML sustituto. La extracción de A se miró en las 10 fichas
+  alteradas de `data/variantes`.
+- **No ejecutado:** A sobre el HTML original, el contraste a mano de cinco fichas reales y la
+  comparación con el enunciado.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: corrida con el HTML original
+- **Ejecutó:** Dany, en Windows: `src.downloader` (1000/1000) y `src.corpus`.
+- **Resultado según `report.csv`:** A y B con 1.000 filas; A50, B50 y C50 con 50. Ningún `text` vacío
+  ni repetido; 48 fichas de C50 con inferencias.
+- **Contraste (Claude):** B, B50 y C50 ocupan los mismos bytes que en la prueba con HTML sustituto.
+- **No revisado:** el contenido de A y el contraste a mano de cinco fichas reales.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
+
+### M6. Corpus: contraste y finales de línea
+- **Herramienta:** Claude.
+- **Verificado sobre el corpus subido:** los conjuntos de `doc_id` coinciden; A, B y C50 sin URLs,
+  importes ni números de 13 dígitos, y A sin el UPC de su ficha. La descripción de B aparece en A en
+  las 50 de la muestra. Se miraron cinco fichas en A50, B50 y C50.
+- **Error detectado:** Git convirtió los finales de línea y los CSV quedaron con menos bytes que los de
+  `report.csv`. `.gitattributes` excluye el corpus de la conversión.
+- **No ejecutado:** el contraste de esas cinco fichas contra la página, que hace Dany.
+- **Aceptado o rechazado:** pendiente de la revisión de José Luis.
